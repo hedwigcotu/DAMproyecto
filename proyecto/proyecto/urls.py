@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from gestion.views import login_view, dashboard_view, usuarios_list, usuarios_add, usuarios_edit, usuarios_del
+from gestion.views import login_view, dashboard_view, usuarios_list, usuarios_add, usuarios_edit, usuarios_del, clientes_add, clientes_edit, clientes_list, clientes_del
 
 urlpatterns = [
     #path('admin/', admin.site.urls),
@@ -28,5 +28,11 @@ urlpatterns = [
     path('usuarios/crear/', usuarios_add, name='usuarios_add'),
     path('usuarios/editar/<int:user_id>/', usuarios_edit, name='usuarios_edit'),
     path('usuarios/borrar/<int:user_id>/', usuarios_del, name='usuarios_del'),
+    
+    # Rutas para la gestión de clientes
+    path('clientes/', clientes_list, name='clientes_list'),
+    path('clientes/crear/', clientes_add, name='clientes_add'),
+    path('clientes/editar/<int:user_id>/', clientes_edit, name='clientes_edit'),
+    path('clientes/borrar/<int:user_id>/', clientes_del, name='clientes_del'),
   
 ]
