@@ -16,7 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from gestion.views import login_view, dashboard_view, usuarios_list, usuarios_add, usuarios_edit, usuarios_del, clientes_add, clientes_edit, clientes_list, clientes_del
+from gestion.views import (
+    login_view, dashboard_view, 
+    usuarios_list, usuarios_add, usuarios_edit, usuarios_del,
+    clientes_add, clientes_edit, clientes_list, clientes_del,
+    productos_add, productos_edit, productos_list, productos_del
+)
 
 urlpatterns = [
     #path('admin/', admin.site.urls),
@@ -35,4 +40,9 @@ urlpatterns = [
     path('clientes/editar/<int:user_id>/', clientes_edit, name='clientes_edit'),
     path('clientes/borrar/<int:user_id>/', clientes_del, name='clientes_del'),
   
+    # Rutas para la gestión de productos
+    path('productos/', productos_list, name='productos_list'),
+    path('productos/crear/', productos_add, name='productos_add'),
+    path('productos/editar/<int:user_id>/', productos_edit, name='productos_edit'),
+    path('productos/borrar/<int:user_id>/', productos_del, name='productos_del'),
 ]
