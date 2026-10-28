@@ -16,11 +16,17 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from gestion.views import login_view, dashboard_view
+from gestion.views import login_view, dashboard_view, usuarios_list, usuarios_add, usuarios_edit, usuarios_del
 
 urlpatterns = [
     #path('admin/', admin.site.urls),
     path('', login_view, name='login'),
     path('dashboard/', dashboard_view, name='dashboard'),
+    
+    # Rutas para la gestión de usuarios
+    path('usuarios/', usuarios_list, name='usuarios_list'),
+    path('usuarios/crear/', usuarios_add, name='usuarios_add'),
+    path('usuarios/editar/<int:user_id>/', usuarios_edit, name='usuarios_edit'),
+    path('usuarios/borrar/<int:user_id>/', usuarios_del, name='usuarios_del'),
   
 ]

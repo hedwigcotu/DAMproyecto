@@ -33,23 +33,6 @@ class Producto(models.Model):
     def __str__(self):
         return self.nombre or f"Producto #{self.id}"
 
-
-class Usuario(models.Model):
-    departamento = models.CharField(max_length=50)
-    permisos = models.CharField(max_length=50, default='1')
-    nombre = models.CharField(max_length=50, blank=True, null=True)
-    apellidos = models.CharField(max_length=100, blank=True, null=True)
-    telefono = models.CharField(max_length=15, blank=True, null=True)
-    email = models.CharField(max_length=100)
-    password = models.CharField(max_length=50)
-
-    class Meta:
-        db_table = 'usuarios'  # Mapea con la tabla usuarios internos
-
-    def __str__(self):
-        return f"{self.nombre} ({self.departamento})"
-
-
 class Pedido(models.Model):
     # Relación con la tabla clientes usando la columna id_cliente
     cliente = models.ForeignKey(Cliente, db_column='id_cliente', on_delete=models.RESTRICT, related_name='pedidos')
@@ -80,7 +63,7 @@ class PedidoProducto(models.Model):
 class Incidencia(models.Model):
     id_incidencia_padre = models.IntegerField(blank=True, null=True)
     cliente = models.ForeignKey(Cliente, db_column='id_cliente', on_delete=models.CASCADE, related_name='incidencias')
-    tecnico = models.ForeignKey(Usuario, db_column='id_tecnico', on_delete=models.CASCADE, related_name='incidencias_atendidas')
+    #tecnico = models.ForeignKey(Usuario, db_column='id_tecnico', on_delete=models.CASCADE, related_name='incidencias_atendidas')
     fecha_apertura = models.DateTimeField()
     fecha_cierre = models.DateTimeField()
     descripcion = models.TextField()  

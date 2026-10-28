@@ -26,10 +26,16 @@ CREATE TABLE IF NOT EXISTS `auth_group` (
   `name` varchar(150) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.auth_group: ~0 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.auth_group: ~5 rows (aproximadamente)
 DELETE FROM `auth_group`;
+INSERT INTO `auth_group` (`id`, `name`) VALUES
+	(1, 'Administración'),
+	(5, 'Clientes finales'),
+	(3, 'Comercial'),
+	(2, 'Contabilidad'),
+	(4, 'Técnicos');
 
 -- Volcando estructura para tabla dbproyecto.auth_group_permissions
 DROP TABLE IF EXISTS `auth_group_permissions`;
@@ -62,30 +68,30 @@ CREATE TABLE IF NOT EXISTS `auth_permission` (
 -- Volcando datos para la tabla dbproyecto.auth_permission: ~24 rows (aproximadamente)
 DELETE FROM `auth_permission`;
 INSERT INTO `auth_permission` (`id`, `name`, `content_type_id`, `codename`) VALUES
-	(1, 'Can add log entry', 1, 'add_logentry'),
-	(2, 'Can change log entry', 1, 'change_logentry'),
-	(3, 'Can delete log entry', 1, 'delete_logentry'),
-	(4, 'Can view log entry', 1, 'view_logentry'),
-	(5, 'Can add permission', 3, 'add_permission'),
-	(6, 'Can change permission', 3, 'change_permission'),
-	(7, 'Can delete permission', 3, 'delete_permission'),
-	(8, 'Can view permission', 3, 'view_permission'),
-	(9, 'Can add group', 2, 'add_group'),
-	(10, 'Can change group', 2, 'change_group'),
-	(11, 'Can delete group', 2, 'delete_group'),
-	(12, 'Can view group', 2, 'view_group'),
-	(13, 'Can add user', 4, 'add_user'),
-	(14, 'Can change user', 4, 'change_user'),
-	(15, 'Can delete user', 4, 'delete_user'),
-	(16, 'Can view user', 4, 'view_user'),
-	(17, 'Can add content type', 5, 'add_contenttype'),
-	(18, 'Can change content type', 5, 'change_contenttype'),
-	(19, 'Can delete content type', 5, 'delete_contenttype'),
-	(20, 'Can view content type', 5, 'view_contenttype'),
-	(21, 'Can add session', 6, 'add_session'),
-	(22, 'Can change session', 6, 'change_session'),
-	(23, 'Can delete session', 6, 'delete_session'),
-	(24, 'Can view session', 6, 'view_session');
+	(1, 'Añadir Pedidos', 1, 'add_pedidos'),
+	(2, 'Editar Pedidos', 1, 'edit_pedidos'),
+	(3, 'Borrar Pedidos', 1, 'del_pedidos'),
+	(4, 'Listar Pedidos', 1, 'list_pedidos'),
+	(5, 'Añdir Usuarios', 3, 'add_usuarios'),
+	(6, 'Editar Usuarios', 3, 'edit_usuarios'),
+	(7, 'Borrar Usuarios', 3, 'del_usuarios'),
+	(8, 'Listar Usuarios', 3, 'listl_usuarios'),
+	(9, 'Añadir Productos', 2, 'add_productos'),
+	(10, 'Editar Productos', 2, 'edit_productos'),
+	(11, 'Borrar Productos', 2, 'del_productos'),
+	(12, 'Listar Productos', 2, 'list_productos'),
+	(13, 'Añadir Clientes', 4, 'add_clientes'),
+	(14, 'Editar Clientes', 4, 'edit_clientes'),
+	(15, 'Borrar Clientes', 4, 'del_clientes'),
+	(16, 'Listar Clientes', 4, 'list_clientes'),
+	(17, 'Añadir Incidencias', 5, 'add_incidencias'),
+	(18, 'Editar Incidencias', 5, 'edit_incidencias'),
+	(19, 'Borrar Incidencias', 5, 'del_incidencias'),
+	(20, 'Listar Incidencias', 5, 'list_incidencias'),
+	(21, 'Añadir Grupos', 6, 'add_grupos'),
+	(22, 'Editar Grupos', 6, 'edit_grupos'),
+	(23, 'Borrar Grupos', 6, 'del_grupos'),
+	(24, 'Listar Grupos', 6, 'list_grupos');
 
 -- Volcando estructura para tabla dbproyecto.auth_user
 DROP TABLE IF EXISTS `auth_user`;
@@ -108,7 +114,7 @@ CREATE TABLE IF NOT EXISTS `auth_user` (
 -- Volcando datos para la tabla dbproyecto.auth_user: ~1 rows (aproximadamente)
 DELETE FROM `auth_user`;
 INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `username`, `first_name`, `last_name`, `email`, `is_staff`, `is_active`, `date_joined`) VALUES
-	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-10-28 08:18:36.975365', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357');
+	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-10-28 12:08:55.681258', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357');
 
 -- Volcando estructura para tabla dbproyecto.auth_user_groups
 DROP TABLE IF EXISTS `auth_user_groups`;
@@ -121,10 +127,13 @@ CREATE TABLE IF NOT EXISTS `auth_user_groups` (
   KEY `auth_user_groups_group_id_97559544_fk_auth_group_id` (`group_id`),
   CONSTRAINT `auth_user_groups_group_id_97559544_fk_auth_group_id` FOREIGN KEY (`group_id`) REFERENCES `auth_group` (`id`),
   CONSTRAINT `auth_user_groups_user_id_6a12ed8b_fk_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Volcando datos para la tabla dbproyecto.auth_user_groups: ~0 rows (aproximadamente)
 DELETE FROM `auth_user_groups`;
+INSERT INTO `auth_user_groups` (`id`, `user_id`, `group_id`) VALUES
+	(1, 1, 1),
+	(2, 1, 5);
 
 -- Volcando estructura para tabla dbproyecto.auth_user_user_permissions
 DROP TABLE IF EXISTS `auth_user_user_permissions`;
@@ -251,7 +260,12 @@ CREATE TABLE IF NOT EXISTS `django_session` (
 -- Volcando datos para la tabla dbproyecto.django_session: ~0 rows (aproximadamente)
 DELETE FROM `django_session`;
 INSERT INTO `django_session` (`session_key`, `session_data`, `expire_date`) VALUES
-	('jcj6dsw5g9wq01u9zg3cwv5boea1r7c7', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xLyrl:QKKSkXLe9hoNXQ2py4DezIVb1HBJO23QWJyOQxqUm9k', '2026-11-11 08:18:37.256823');
+	('gv3ilct7svt542uii0wid8i88go6bsf8', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0TP:XvTb96NnSfJd7NsYS86HDBJgzxjmsYEGyDvyduC858I', '2026-11-11 10:01:35.548579'),
+	('itsf60tmnw7yqkfebsedsamltqm992ie', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0ao:l-y0Ehuit4FLKfIUhoqPzh7rop7yB0-YehpmDXpQTqA', '2026-11-11 10:09:14.584025'),
+	('jcj6dsw5g9wq01u9zg3cwv5boea1r7c7', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2Sd:FhsL_kO1iuIwRV9YAfJymgXJ0wxKr-c-OBkg4c-A1hg', '2026-11-11 12:08:55.773884'),
+	('lk2pixruoycwkfgxh8wj5ij59s9vp94o', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JF:BH5pz8-V2Qs3rbYH2vU6p2jZC0_kVwszc-XGtKlCgs0', '2026-11-11 11:59:13.829892'),
+	('msuyg5dk264vhvgxwlz7n3zk5gnm91n1', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JE:WS2ZWevISvmIxX0pIOIecMwFpFMbMdR7eUdGBx5Ezdg', '2026-11-11 11:59:12.000766'),
+	('vaofhnl7dcje5u069uawze3c535v17n4', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0dH:E4Ne717Cu5qpR8_cFai_bJAqMwsO-bLdFcb0Mt7Q_GA', '2026-11-11 10:11:47.570128');
 
 -- Volcando estructura para tabla dbproyecto.incidencias
 DROP TABLE IF EXISTS `incidencias`;
