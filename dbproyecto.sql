@@ -109,12 +109,14 @@ CREATE TABLE IF NOT EXISTS `auth_user` (
   `date_joined` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`)
-) ENGINE=InnoDB AUTO_INCREMENT=103 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.auth_user: ~1 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.auth_user: ~3 rows (aproximadamente)
 DELETE FROM `auth_user`;
 INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `username`, `first_name`, `last_name`, `email`, `is_staff`, `is_active`, `date_joined`) VALUES
-	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-10-28 17:05:28.167217', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357');
+	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-10-29 14:52:38.831486', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357'),
+	(103, 'pbkdf2_sha256$1500000$vywDseRaRd96EhYCGR89YQ$qrcrgR6WZb6PtSEbL/HMRv/riKpdGhV8rhB8Iuz6U38=', NULL, 0, 'urko', 'Urko', 'Belarri', 'mushu.cotu@gmail.com', 0, 1, '2026-10-29 11:34:09.133132'),
+	(104, 'pbkdf2_sha256$1500000$7QI7kUtchRl23Rqxgy0fpM$aEKA8JTqoOaJlVTFiPkdoDd9/4c/AzRTQt0984Pr28Q=', NULL, 0, 'Balú', '', '', 'fawkes.cotu@gmail.com', 0, 1, '2026-10-29 14:08:28.759856');
 
 -- Volcando estructura para tabla dbproyecto.auth_user_groups
 DROP TABLE IF EXISTS `auth_user_groups`;
@@ -127,13 +129,15 @@ CREATE TABLE IF NOT EXISTS `auth_user_groups` (
   KEY `auth_user_groups_group_id_97559544_fk_auth_group_id` (`group_id`),
   CONSTRAINT `auth_user_groups_group_id_97559544_fk_auth_group_id` FOREIGN KEY (`group_id`) REFERENCES `auth_group` (`id`),
   CONSTRAINT `auth_user_groups_user_id_6a12ed8b_fk_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=56 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.auth_user_groups: ~2 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.auth_user_groups: ~4 rows (aproximadamente)
 DELETE FROM `auth_user_groups`;
 INSERT INTO `auth_user_groups` (`id`, `user_id`, `group_id`) VALUES
 	(1, 1, 1),
-	(2, 1, 5);
+	(2, 1, 5),
+	(54, 103, 5),
+	(55, 104, 4);
 
 -- Volcando estructura para tabla dbproyecto.auth_user_user_permissions
 DROP TABLE IF EXISTS `auth_user_user_permissions`;
@@ -171,10 +175,12 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   UNIQUE KEY `id` (`id`),
   KEY `FK_clientes_user` (`user_id`),
   CONSTRAINT `FK_clientes_user` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.clientes: ~0 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.clientes: ~1 rows (aproximadamente)
 DELETE FROM `clientes`;
+INSERT INTO `clientes` (`id`, `user_id`, `dni`, `email`, `password`, `nombre`, `apellidos`, `razon_social`, `direccion`, `cp`, `localidad`, `provincia`, `pais`) VALUES
+	(52, 103, '1234567L', 'mushu.cotu@gmail.com', '', 'Urko', 'Belarri', 'Cliente Urko', 'C/Calle, 55 ', '24010', 'León', 'León', 'España');
 
 -- Volcando estructura para tabla dbproyecto.django_admin_log
 DROP TABLE IF EXISTS `django_admin_log`;
@@ -265,7 +271,7 @@ DELETE FROM `django_session`;
 INSERT INTO `django_session` (`session_key`, `session_data`, `expire_date`) VALUES
 	('gv3ilct7svt542uii0wid8i88go6bsf8', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0TP:XvTb96NnSfJd7NsYS86HDBJgzxjmsYEGyDvyduC858I', '2026-11-11 10:01:35.548579'),
 	('itsf60tmnw7yqkfebsedsamltqm992ie', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0ao:l-y0Ehuit4FLKfIUhoqPzh7rop7yB0-YehpmDXpQTqA', '2026-11-11 10:09:14.584025'),
-	('jcj6dsw5g9wq01u9zg3cwv5boea1r7c7', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM75c:OELNTRPN-nwInFBem-xvSWYXB1FGh5vIq51OKn3p95Y', '2026-11-11 17:05:28.314514'),
+	('jcj6dsw5g9wq01u9zg3cwv5boea1r7c7', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xMRUc:PvoYIphR-b2Mlbd00u8bgXMRli0Ir0cp_VWXasdcu8c', '2026-11-12 14:52:38.920482'),
 	('lk2pixruoycwkfgxh8wj5ij59s9vp94o', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JF:BH5pz8-V2Qs3rbYH2vU6p2jZC0_kVwszc-XGtKlCgs0', '2026-11-11 11:59:13.829892'),
 	('msuyg5dk264vhvgxwlz7n3zk5gnm91n1', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JE:WS2ZWevISvmIxX0pIOIecMwFpFMbMdR7eUdGBx5Ezdg', '2026-11-11 11:59:12.000766'),
 	('vaofhnl7dcje5u069uawze3c535v17n4', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0dH:E4Ne717Cu5qpR8_cFai_bJAqMwsO-bLdFcb0Mt7Q_GA', '2026-11-11 10:11:47.570128');
@@ -277,17 +283,20 @@ CREATE TABLE IF NOT EXISTS `incidencias` (
   `id_incidencia_padre` int DEFAULT NULL COMMENT 'Si es una reapertura, se crea una incidencia nueva pero tendra una incidencia padre que será original',
   `id_cliente` int NOT NULL,
   `id_tecnico` int NOT NULL,
-  `fecha_apertura` datetime NOT NULL,
-  `fecha_cierre` datetime NOT NULL,
-  `descripcion` mediumtext NOT NULL,
-  `solucion` mediumtext NOT NULL,
-  `estado` tinyint NOT NULL DEFAULT '1' COMMENT '1 Pendiente, 2 Procesando, 3 Cerrado',
+  `fecha_apertura` datetime DEFAULT NULL,
+  `fecha_cierre` datetime DEFAULT NULL,
+  `descripcion` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
+  `solucion` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
+  `estado` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 Pendiente, 2 Procesando, 3 Cerrado',
   PRIMARY KEY (`id`),
   KEY `id` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.incidencias: ~0 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.incidencias: ~2 rows (aproximadamente)
 DELETE FROM `incidencias`;
+INSERT INTO `incidencias` (`id`, `id_incidencia_padre`, `id_cliente`, `id_tecnico`, `fecha_apertura`, `fecha_cierre`, `descripcion`, `solucion`, `estado`) VALUES
+	(1, NULL, 52, 104, '2026-10-29 14:15:09', '2026-10-29 14:17:23', 'Prueba', 'Se cerro sin mirar', 3),
+	(2, 1, 52, 104, '2026-10-29 14:24:13', NULL, 'REABIERTO: Prueba', NULL, 1);
 
 -- Volcando estructura para tabla dbproyecto.pedidos
 DROP TABLE IF EXISTS `pedidos`;
@@ -297,24 +306,31 @@ CREATE TABLE IF NOT EXISTS `pedidos` (
   `fecha` datetime DEFAULT NULL,
   `descripcion` varchar(250) DEFAULT NULL,
   `estado` tinyint DEFAULT '1' COMMENT '1 Pendiente, 2 Procesando, 3 Entregado',
+  `total` decimal(10,2) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `id` (`id`),
   KEY `FKClientes` (`id_cliente`),
   CONSTRAINT `FKClientes` FOREIGN KEY (`id_cliente`) REFERENCES `clientes` (`id`) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.pedidos: ~0 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.pedidos: ~2 rows (aproximadamente)
 DELETE FROM `pedidos`;
+INSERT INTO `pedidos` (`id`, `id_cliente`, `fecha`, `descripcion`, `estado`, `total`) VALUES
+	(1, 52, NULL, NULL, 1, 0.00),
+	(2, 52, NULL, NULL, 1, 0.00);
 
 -- Volcando estructura para tabla dbproyecto.pedidos_productos
 DROP TABLE IF EXISTS `pedidos_productos`;
 CREATE TABLE IF NOT EXISTS `pedidos_productos` (
+  `id` int NOT NULL AUTO_INCREMENT,
   `id_pedido` int NOT NULL,
   `id_producto` int NOT NULL,
   `precio` float NOT NULL,
   `cantidad` int NOT NULL,
+  PRIMARY KEY (`id`),
   KEY `id_producto` (`id_producto`),
   KEY `id_pedido` (`id_pedido`),
+  KEY `id` (`id`),
   CONSTRAINT `FKPedidos` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id`),
   CONSTRAINT `FKProductos` FOREIGN KEY (`id_producto`) REFERENCES `productos` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -333,10 +349,13 @@ CREATE TABLE IF NOT EXISTS `productos` (
   `stock` int DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `id` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.productos: ~0 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.productos: ~2 rows (aproximadamente)
 DELETE FROM `productos`;
+INSERT INTO `productos` (`id`, `nombre`, `descripcion`, `img`, `precio`, `stock`) VALUES
+	(2, 'Teclado', '', 'productos/dam1.PNG', 10, 200),
+	(3, 'Monitor', 'monitor 24 "', 'productos/dam2_uwSrAG4.PNG', 100, 120);
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
