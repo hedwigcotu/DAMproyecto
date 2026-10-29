@@ -5,34 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Proyecto DAM{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
 </head>
 <body class="bg-gray-100 font-sans antialiased">
     <div class="flex h-screen overflow-hidden">
         
-        <!-- Menu lateral fijo -->
+        <!-- Menu lateral -->
         <aside class="w-64 bg-gray-900 text-white hidden md:flex flex-col justify-between shadow-xl">
             <div>
                 <div class="px-6 py-6 border-b border-gray-800">
                     <h1 class="text-xl font-bold text-blue-400">🚀 PROYECTO DAM</h1>
                 </div>
+                
                 <nav class="mt-6 px-4 space-y-2">
-                    <a href="/dashboard/" class="flex items-center px-4 py-2.5 bg-blue-600 text-white rounded-lg transition font-medium">
-                        📊 Dashboard
+                    <!-- Dashboard -->
+                    <a href="/dashboard/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
+                        {% if request.path == '/dashboard/' %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
+                        <span class="material-symbols-outlined text-xl">dashboard</span>
+                        <span>Dashboard</span>
                     </a>
-                    <a href="/clientes/" class="flex items-center px-4 py-2.5 text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition">
-                        👥 Clientes
+
+                    <!-- Usuarios -->
+                    <a href="/usuarios/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
+                        {% if '/usuarios/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
+                        <span class="material-symbols-outlined text-xl">group</span>
+                        <span>Usuarios</span>
                     </a>
-                    <a href="/productos/" class="flex items-center px-4 py-2.5 text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition">
-                        📦 Productos
+
+                    <!-- Clientes -->
+                    <a href="/clientes/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
+                        {% if '/clientes/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
+                        <span class="material-symbols-outlined text-xl">badge</span>
+                        <span>Clientes</span>
                     </a>
-                    <a href="/pedidos/" class="flex items-center px-4 py-2.5 text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition">
-                        🛒 Pedidos
+
+                    <!-- Productos -->
+                    <a href="/productos/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
+                        {% if '/productos/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
+                        <span class="material-symbols-outlined text-xl">inventory_2</span>
+                        <span>Productos</span>
                     </a>
-                    <a href="/usuarios/" class="flex items-center px-4 py-2.5 text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition">
-                        👤 Usuarios
+
+                    <!-- Pedidos -->
+                    <a href="/pedidos/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
+                        {% if '/pedidos/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
+                        <span class="material-symbols-outlined text-xl">shopping_cart</span>
+                        <span>Pedidos</span>
                     </a>
-                    <a href="/incidencias/" class="flex items-center px-4 py-2.5 text-gray-300 hover:bg-gray-800 hover:text-white rounded-lg transition">
-                        ⚠️ Incidencias
+
+                    <!-- Incidencias -->
+                    <a href="/incidencias/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
+                        {% if '/incidencias/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
+                        <span class="material-symbols-outlined text-xl">report_problem</span>
+                        <span>Incidencias</span>
                     </a>
                 </nav>
             </div>

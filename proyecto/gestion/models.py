@@ -66,17 +66,18 @@ class PedidoProducto(models.Model):
         return f"Pedido #{self.pedido_id} - Producto ID: {self.producto_id} (Cant: {self.cantidad})"
         
 class Incidencia(models.Model):
-    id_incidencia_padre = models.IntegerField(blank=True, null=True)
-    cliente = models.ForeignKey(Cliente, db_column='id_cliente', on_delete=models.CASCADE, related_name='incidencias')
-    #tecnico = models.ForeignKey(Usuario, db_column='id_tecnico', on_delete=models.CASCADE, related_name='incidencias_atendidas')
-    fecha_apertura = models.DateTimeField()
-    fecha_cierre = models.DateTimeField()
-    descripcion = models.TextField()  
-    solucion = models.TextField()     
-    estado = models.IntegerField(default=1)  # 1 Pendiente, 2 Procesando, 3 Cerrado
+    id = models.AutoField(primary_key=True)
+    incidencia_padre = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, db_column='id_incidencia_padre', related_name='reaperturas')
+    cliente = models.ForeignKey('Cliente', on_delete=models.CASCADE, db_column='id_cliente')
+    tecnico = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_tecnico', limit_choices_to={'groups__name': 'tecnicos'})
+    fecha_apertura = models.DateTimeField(auto_now_add=True)
+    fecha_cierre = models.DateTimeField(null=True, blank=True)
+    descripcion = models.TextField()
+    solucion = models.TextField(null=True, blank=True)
+    estado = models.IntegerField(default=1)  # 1: Pendiente, 2: Procesando, 3: Cerrado
 
     class Meta:
-        db_table = 'incidencias'  # Mapea con la tabla incidencias
+        db_table = 'incidencias'
 
     def __str__(self):
         return f"Incidencia #{self.id} (Estado: {self.estado})"

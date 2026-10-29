@@ -1,0 +1,60 @@
+{% extends 'gestion/admin/template.html' %}
+
+{% block title %}{{ accion }} Incidencia - Proyecto DAM{% endblock %}
+
+{% block header_title %}Gestión de Incidencias / {{ accion }}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200">
+    <h2 class="text-xl font-bold text-gray-800 mb-6">{{ accion }} Incidencia</h2>
+    
+    <form method="POST" class="space-y-6">
+        {% csrf_token %}
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-gray-700 text-sm font-semibold mb-2">Cliente</label>
+                <select name="cliente" required disabled class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                    <option value="{{ incidencia.cliente.id }}" selected> {{ incidencia.cliente.nombre }} {{ incidencia.cliente.apellidos }}</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 text-sm font-semibold mb-2">Técnico Asignado</label>
+                <select name="tecnico" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                    <option value="">-- Sin técnico asignado --</option>
+                    {% for tec in tecnicos %}
+                        <option value="{{ tec.id }}" {% if incidencia.tecnico.id == tec.id %}selected{% endif %}>
+                            {{ tec.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 text-sm font-semibold mb-2">Estado</label>
+            <select name="estado" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                <option value="1" selected>1 - Pendiente</option>
+                <option value="2">2 - Procesando</option>
+                <option value="3">3 - Cerrado</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 text-sm font-semibold mb-2">Descripción del Problema</label>
+            <textarea name="descripcion" rows="4" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">REABIERTO: {{ incidencia.descripcion }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 text-sm font-semibold mb-2">Solución (Si está cerrada)</label>
+            <textarea name="solucion" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
+        </div>
+
+        <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+            <a href="{% url 'incidencias_list' %}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold transition">Cancelar</a>
+            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition shadow-sm">Guardar Incidencia</button>
+        </div>
+    </form>
+</div>
+{% endblock content %}

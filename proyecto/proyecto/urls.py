@@ -24,7 +24,8 @@ from gestion.views import (
     usuarios_list, usuarios_add, usuarios_edit, usuarios_del,
     clientes_add, clientes_edit, clientes_list, clientes_del,
     productos_add, productos_edit, productos_list, productos_del,
-    pedidos_add, pedidos_edit, pedidos_list, pedidos_del
+    pedidos_add, pedidos_edit, pedidos_list, pedidos_del,
+    incidencias_add, incidencias_edit, incidencias_list, incidencias_del, incidencias_reabrir
 )
 
 urlpatterns = [
@@ -55,6 +56,13 @@ urlpatterns = [
     path('pedidos/crear/', pedidos_add, name='pedidos_add'),
     path('pedidos/editar/<int:pedido_id>/', pedidos_edit, name='pedidos_edit'),
     path('pedidos/borrar/<int:pedido_id>/', pedidos_del, name='pedidos_del'),
+    
+    # Rutas para la gestión de incidencias
+    path('incidencias/', incidencias_list, name='incidencias_list'),
+    path('incidencias/crear/', incidencias_add, name='incidencias_add'),
+    path('incidencias/editar/<int:incidencia_id>/', incidencias_edit, name='incidencias_edit'),
+    path('incidencias/borrar/<int:incidencia_id>/', incidencias_del, name='incidencias_del'),
+    path('incidencias/reabrir/<int:incidencia_id>/', incidencias_reabrir, name='incidencias_reabrir'),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

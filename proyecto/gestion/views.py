@@ -6,6 +6,8 @@ from django.contrib.auth.models import User, Permission, Group
 from django.contrib import messages
 from django.core.files.storage import FileSystemStorage
 from django.conf import settings
+from django.utils import timezone
+from django.db.models.deletion import ProtectedError, RestrictedError
 import os
 
 from .models import Cliente, Producto, Pedido, Incidencia, PedidoProducto
@@ -106,12 +108,26 @@ def usuarios_edit(request, user_id):
     })
 
 @login_required(login_url='/')
+@transaction.atomic
 def usuarios_del(request, user_id):
     usuario = get_object_or_404(User, pk=user_id)
+    
     if request.method == 'POST':
-        usuario.delete()
-        messages.success(request, 'Usuario eliminado correctamente.')
-        return redirect('usuarios_list')
+        try:
+            usuario.delete()
+            messages.success(request, 'Usuario eliminado correctamente.')
+            return redirect('usuarios_list')
+            
+        except (RestrictedError, ProtectedError):
+            transaction.set_rollback(True)
+            messages.error(request, f"No se puede eliminar al usuario '{usuario.username}' porque tiene pedidos o registros asociados.")
+            return redirect('usuarios_list')
+            
+        except Exception as e:
+            transaction.set_rollback(True)
+            messages.error(request, f"Hubo un error al eliminar el usuario: {e}")
+            return redirect('usuarios_list')
+            
     return render(request, 'gestion/admin/usuarios/del.html', {'usuario': usuario})
 
 @login_required(login_url='/')
@@ -245,18 +261,27 @@ def clientes_edit(request, user_id):
     })
         
 @login_required(login_url='/')
-def clientes_del(request, user_id):
-    cliente = get_object_or_404(Cliente, pk=user_id)
+@transaction.atomic
+def clientes_del(request, cliente_id):
+    cliente = get_object_or_404(Cliente, pk=cliente_id)
     
     if request.method == 'POST':
-        
-        if cliente.user:
-            cliente.user.delete()
-        else:
+        try:
+            # Intentamos eliminar el cliente
             cliente.delete()
+            messages.success(request, 'Cliente eliminado correctamente.')
+            return redirect('clientes_list')
             
-        messages.success(request, 'Cliente eliminado correctamente.')
-        return redirect('clientes_list')
+        except ProtectedError:
+            # Error de protección por tener pedidos o incidencias asociadas
+            transaction.set_rollback(True)
+            messages.error(request, f"No se puede eliminar al cliente '{cliente.nombre} {cliente.apellidos}' porque tiene pedidos o incidencias asociadas.")
+            return redirect('clientes_list')
+            
+        except Exception as e:
+            transaction.set_rollback(True)
+            messages.error(request, f"Hubo un error al eliminar el cliente: {e}")
+            return redirect('clientes_list')
         
     return render(request, 'gestion/admin/clientes/del.html', {
         'cliente': cliente
@@ -506,6 +531,7 @@ def pedidos_edit(request, pedido_id):
 @login_required(login_url='/')
 @transaction.atomic
 def pedidos_del(request, pedido_id):
+    
     pedido = get_object_or_404(Pedido, pk=pedido_id)
     
     if request.method == 'POST':
@@ -521,4 +547,150 @@ def pedidos_del(request, pedido_id):
         
     return render(request, 'gestion/admin/pedidos/del.html', {
         'pedido': pedido
+    })
+    
+
+@login_required(login_url='/')
+def incidencias_list(request):
+    incidencias = Incidencia.objects.all().order_by('-id')
+    return render(request, 'gestion/admin/incidencias/list.html', {
+        'incidencias': incidencias
+    })
+
+@login_required(login_url='/')
+@transaction.atomic
+def incidencias_add(request):
+    clientes = Cliente.objects.all()
+    # solo los usuarios que pertenezcan al grupo 'Técnicos'
+    tecnicos = User.objects.filter(groups__name='Técnicos')
+
+    if request.method == 'POST':
+        try:
+            id_cliente = request.POST.get('cliente')
+            id_tecnico = request.POST.get('tecnico')
+            descripcion = request.POST.get('descripcion')
+            estado = int(request.POST.get('estado', 1))
+            solucion = request.POST.get('solucion', '')
+
+            cliente_obj = get_object_or_404(Cliente, pk=id_cliente)
+            tecnico_obj = User.objects.get(pk=id_tecnico) if id_tecnico else None
+
+            fecha_cierre = timezone.now() if estado == 3 else None
+
+            Incidencia.objects.create(
+                cliente=cliente_obj,
+                tecnico=tecnico_obj,
+                descripcion=descripcion,
+                estado=estado,
+                solucion=solucion if estado == 3 else None,
+                fecha_cierre=fecha_cierre
+            )
+
+            messages.success(request, 'Incidencia creada correctamente.')
+            return redirect('incidencias_list')
+
+        except Exception as e:
+            transaction.set_rollback(True)
+            messages.error(request, f"Error al crear la incidencia: {e}")
+
+    return render(request, 'gestion/admin/incidencias/add.html', {
+        'accion': 'Crear',
+        'clientes': clientes,
+        'tecnicos': tecnicos
+    })
+
+@login_required(login_url='/')
+@transaction.atomic
+def incidencias_edit(request, incidencia_id):
+    incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+    clientes = Cliente.objects.all()
+    tecnicos = User.objects.filter(groups__name='tecnicos')
+
+    if request.method == 'POST':
+        try:
+            id_cliente = request.POST.get('cliente')
+            id_tecnico = request.POST.get('tecnico')
+            descripcion = request.POST.get('descripcion')
+            estado = int(request.POST.get('estado', 1))
+            solucion = request.POST.get('solucion', '')
+
+            incidencia.cliente = get_object_or_404(Cliente, pk=id_cliente)
+            incidencia.tecnico = User.objects.get(pk=id_tecnico) if id_tecnico else None
+            incidencia.descripcion = descripcion
+            incidencia.estado = estado
+            incidencia.solucion = solucion if estado == 3 else None
+
+            # Si pasa a cerrado (3) y no tenía fecha de cierre, se la asignamos
+            if estado == 3 and not incidencia.fecha_cierre:
+                incidencia.fecha_cierre = timezone.now()
+            elif estado != 3:
+                incidencia.fecha_cierre = None
+
+            incidencia.save()
+
+            messages.success(request, 'Incidencia modificada correctamente.')
+            return redirect('incidencias_list')
+
+        except Exception as e:
+            transaction.set_rollback(True)
+            messages.error(request, f"Error al actualizar la incidencia: {e}")
+
+    return render(request, 'gestion/admin/incidencias/add.html', {
+        'accion': 'Editar',
+        'incidencia': incidencia,
+        'clientes': clientes,
+        'tecnicos': tecnicos
+    })
+
+@login_required(login_url='/')
+@transaction.atomic
+def incidencias_reabrir(request, incidencia_id):
+    """Crea una nueva incidencia con padre asignado a partir de una cerrada"""
+    incidencia_original = get_object_or_404(Incidencia, pk=incidencia_id)
+    
+    if request.method == 'POST':
+        try:
+            descripcion_reapertura = request.POST.get('descripcion')
+            id_tecnico = request.POST.get('tecnico')
+            tecnico_obj = User.objects.get(pk=id_tecnico) if id_tecnico else incidencia_original.tecnico
+
+            Incidencia.objects.create(
+                incidencia_padre=incidencia_original,
+                cliente=incidencia_original.cliente,
+                tecnico=tecnico_obj,
+                descripcion=descripcion_reapertura,
+                estado=1  # Pendiente
+            )
+
+            messages.success(request, f'Incidencia #{incidencia_original.id} reabierta correctamente (Nueva incidencia generada).')
+            return redirect('incidencias_list')
+
+        except Exception as e:
+            transaction.set_rollback(True)
+            messages.error(request, f"Error al reabrir la incidencia: {e}")
+
+    tecnicos = User.objects.filter(groups__name='Técnicos')
+    
+    return render(request, 'gestion/admin/incidencias/reabrir.html', {
+        'incidencia': incidencia_original,
+        'tecnicos': tecnicos
+    })
+
+@login_required(login_url='/')
+@transaction.atomic
+def incidencias_del(request, incidencia_id):
+    incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+    
+    if request.method == 'POST':
+        try:
+            incidencia.delete()
+            messages.success(request, 'Incidencia eliminada correctamente.')
+            return redirect('incidencias_list')
+        except Exception as e:
+            transaction.set_rollback(True)
+            messages.error(request, f"Hubo un error al eliminar la incidencia: {e}")
+            return redirect('incidencias_list')
+        
+    return render(request, 'gestion/admin/incidencias/del.html', {
+        'incidencia': incidencia
     })
