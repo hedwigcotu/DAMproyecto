@@ -1,0 +1,85 @@
+{% extends 'gestion/admin/template.html' %}
+
+{% block title %}{{ accion }} Producto - Proyecto DAM{% endblock %}
+
+{% block header_title %}Gestión de Productos / {{ accion }}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200">
+    <h2 class="text-xl font-bold text-gray-800 mb-6">{{ accion }} Producto</h2>
+    
+    <!-- Alertas con botón de cierre -->
+    {% if messages %}
+        <div class="mb-6 space-y-2">
+            {% for message in messages %}
+                <div class="p-4 rounded-lg text-sm font-medium shadow-sm flex items-center justify-between transition-all duration-300
+                    {% if message.tags == 'error' %} bg-red-50 text-red-700 border border-red-200
+                    {% elif message.tags == 'success' %} bg-green-50 text-green-700 border border-green-200
+                    {% elif message.tags == 'warning' %} bg-yellow-50 text-yellow-700 border border-yellow-200
+                    {% else %} bg-blue-50 text-blue-700 border border-blue-200 {% endif %}"
+                    role="alert">
+                    <span>{{ message }}</span>
+                    <button type="button" onclick="this.parentElement.style.display='none';" class="ml-4 text-lg font-bold leading-none hover:opacity-75 focus:outline-none">
+                        &times;
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- IMPORTANTE: Añadido enctype="multipart/form-data" para permitir subir archivos -->
+    <form method="POST" enctype="multipart/form-data" class="space-y-6">
+        {% csrf_token %}
+        
+        <!-- Nombre -->
+        <div>
+            <label class="block text-gray-700 text-sm font-semibold mb-2">Nombre del Producto</label>
+            <input type="text" name="nombre" value="{{ producto.nombre|default:'' }}" required 
+                placeholder="Ej: Monitor LED 24&quot;"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+        </div>
+
+        <!-- Descripción -->
+        <div>
+            <label class="block text-gray-700 text-sm font-semibold mb-2">Descripción</label>
+            <textarea name="descripcion" rows="4" placeholder="Detalles y características del producto..."
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">{{ producto.descripcion|default:'' }}</textarea>
+        </div>
+
+        <!-- Imagen (Input File) y Precio / Stock -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-1">
+                <label class="block text-gray-700 text-sm font-semibold mb-2">Imagen del Producto</label>
+                <input type="file" name="img" accept="image/*"
+                    class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                {% if producto.img %}
+                    <span class="block text-xs text-gray-500 mt-1">Imagen actual: {{ producto.img }}</span>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="block text-gray-700 text-sm font-semibold mb-2">Precio (€)</label>
+                <input type="number" step="0.01" name="precio" value="{{ producto.precio|default:'' }}" required 
+                    placeholder="0.00"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            </div>
+
+            <div>
+                <label class="block text-gray-700 text-sm font-semibold mb-2">Stock</label>
+                <input type="number" name="stock" value="{{ producto.stock|default:0 }}" required 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+            <a href="{% url 'productos_list' %}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold transition">
+                Cancelar
+            </a>
+            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition shadow-sm">
+                Guardar Producto
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock content %}

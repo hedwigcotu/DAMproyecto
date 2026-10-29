@@ -16,11 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf import settings
+from django.conf.urls.static import static
+
 from gestion.views import (
     login_view, dashboard_view, 
     usuarios_list, usuarios_add, usuarios_edit, usuarios_del,
     clientes_add, clientes_edit, clientes_list, clientes_del,
-    productos_add, productos_edit, productos_list, productos_del
+    productos_add, productos_edit, productos_list, productos_del,
+    pedidos_add, pedidos_edit, pedidos_list, pedidos_del
 )
 
 urlpatterns = [
@@ -43,6 +47,14 @@ urlpatterns = [
     # Rutas para la gestión de productos
     path('productos/', productos_list, name='productos_list'),
     path('productos/crear/', productos_add, name='productos_add'),
-    path('productos/editar/<int:user_id>/', productos_edit, name='productos_edit'),
-    path('productos/borrar/<int:user_id>/', productos_del, name='productos_del'),
+    path('productos/editar/<int:producto_id>/', productos_edit, name='productos_edit'),
+    path('productos/borrar/<int:producto_id>/', productos_del, name='productos_del'),
+    
+    # Rutas para la gestión de pedidos
+    path('pedidos/', pedidos_list, name='pedidos_list'),
+    path('pedidos/crear/', pedidos_add, name='pedidos_add'),
+    path('pedidos/editar/<int:pedido_id>/', pedidos_edit, name='pedidos_edit'),
+    path('pedidos/borrar/<int:pedido_id>/', pedidos_del, name='pedidos_del'),
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

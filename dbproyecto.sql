@@ -109,9 +109,9 @@ CREATE TABLE IF NOT EXISTS `auth_user` (
   `date_joined` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`)
-) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=103 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla dbproyecto.auth_user: ~2 rows (aproximadamente)
+-- Volcando datos para la tabla dbproyecto.auth_user: ~1 rows (aproximadamente)
 DELETE FROM `auth_user`;
 INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `username`, `first_name`, `last_name`, `email`, `is_staff`, `is_active`, `date_joined`) VALUES
 	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-10-28 17:05:28.167217', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357');
@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS `auth_user_groups` (
   KEY `auth_user_groups_group_id_97559544_fk_auth_group_id` (`group_id`),
   CONSTRAINT `auth_user_groups_group_id_97559544_fk_auth_group_id` FOREIGN KEY (`group_id`) REFERENCES `auth_group` (`id`),
   CONSTRAINT `auth_user_groups_user_id_6a12ed8b_fk_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Volcando datos para la tabla dbproyecto.auth_user_groups: ~2 rows (aproximadamente)
 DELETE FROM `auth_user_groups`;
@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   UNIQUE KEY `id` (`id`),
   KEY `FK_clientes_user` (`user_id`),
   CONSTRAINT `FK_clientes_user` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Volcando datos para la tabla dbproyecto.clientes: ~0 rows (aproximadamente)
 DELETE FROM `clientes`;
