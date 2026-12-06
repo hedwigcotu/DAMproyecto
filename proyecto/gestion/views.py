@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.db.models.deletion import ProtectedError, RestrictedError
 import os
+import uuid
 
 from .models import Cliente, Producto, Pedido, Incidencia, PedidoProducto
 
@@ -424,6 +425,23 @@ def pedidos_add(request):
     productos = Producto.objects.all()
 
     if request.method == 'POST':
+        
+        token_raw = request.POST.get("token", "").strip()
+        
+        if not token_raw:
+            try:
+                token = uuid.UUID(token_raw)
+            except ValueError:
+                messages.error(request, f"Error al crear el pedido. Token de envío no válido")
+                return redirect('pedidos_list')
+        else:
+            token = token_raw
+            
+        pedido_existente = Pedido.objects.filter(token=token).first()
+        if pedido_existente:
+            messages.info(request, "Este pedido ya había sido registrado anteriormente.")
+            return redirect('pedidos_list')
+        
         try:
             id_cliente = request.POST.get('cliente')
             estado = request.POST.get('estado')
@@ -431,6 +449,7 @@ def pedidos_add(request):
             total_pedido = 0.00
 
             pedido = Pedido.objects.create(
+                token=token,
                 cliente=cliente,
                 estado=estado,
                 total=total_pedido
