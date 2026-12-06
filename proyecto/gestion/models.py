@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -39,6 +40,7 @@ class Producto(models.Model):
 
 class Pedido(models.Model):
     # Relación con la tabla clientes usando la columna id_cliente
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False), # Token para prevenir duplicados al reintentar envío (INC-01) de una misma transación
     cliente = models.ForeignKey(Cliente, db_column='id_cliente', on_delete=models.PROTECT, related_name='id_cliente')
     fecha = models.DateTimeField(blank=True, null=True)
     descripcion = models.CharField(max_length=250, blank=True, null=True)
