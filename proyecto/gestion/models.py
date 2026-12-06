@@ -39,7 +39,7 @@ class Producto(models.Model):
 
 class Pedido(models.Model):
     # Relación con la tabla clientes usando la columna id_cliente
-    cliente = models.ForeignKey(Cliente, db_column='id_cliente', on_delete=models.RESTRICT, related_name='id_cliente')
+    cliente = models.ForeignKey(Cliente, db_column='id_cliente', on_delete=models.PROTECT, related_name='id_cliente')
     fecha = models.DateTimeField(blank=True, null=True)
     descripcion = models.CharField(max_length=250, blank=True, null=True)
     estado = models.IntegerField(default=1)  # 1 Pendiente, 2 Procesando, 3 Entregado
@@ -68,7 +68,7 @@ class PedidoProducto(models.Model):
 class Incidencia(models.Model):
     id = models.AutoField(primary_key=True)
     incidencia_padre = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, db_column='id_incidencia_padre', related_name='reaperturas')
-    cliente = models.ForeignKey('Cliente', on_delete=models.CASCADE, db_column='id_cliente')
+    cliente = models.ForeignKey('Cliente', on_delete=models.PROTECT, db_column='id_cliente')
     tecnico = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_tecnico', limit_choices_to={'groups__name': 'tecnicos'})
     fecha_apertura = models.DateTimeField(auto_now_add=True)
     fecha_cierre = models.DateTimeField(null=True, blank=True)

@@ -32,13 +32,28 @@ def login_view(request):
 @login_required(login_url='/admin/login/')
 def dashboard_view(request):
     
-    context = {
-        'total_clientes': Cliente.objects.count(),
-        'total_productos': Producto.objects.count(),
-        'total_pedidos': Pedido.objects.count(),
-        'total_incidencias': Incidencia.objects.count(),
-    }
-    return render(request, 'gestion/admin/dashboard.html', context)
+    super_usuario = request.user.is_superuser
+    permisos = request.user.groups
+    permisos = list(request.user.groups.values_list('name', flat=True))
+    
+    if not super_usuario and 'Clientes Finales' in permisos:
+        total_clientes = 1 
+        total_pedidos = Pedido.objects.filter(id_cliente=request.user).count()
+        total_incidencias = Incidencia.objects.filter(id_cliente=request.user).count()
+    else:    
+        total_clientes = Cliente.objects.count()
+        total_productos = Producto.objects.count()
+        total_pedidos = Pedido.objects.count()
+        total_incidencias = Incidencia.objects.count()
+    
+    return render(request, 'gestion/admin/dashboard.html', {
+        'total_clientes': total_clientes,
+        'total_productos': total_productos,
+        'total_pedidos': total_pedidos,
+        'total_incidencias': total_incidencias,
+        'super_usuario': super_usuario,
+        'permisos' : permisos
+    })
 
 
 @login_required(login_url='/')
