@@ -41,6 +41,7 @@
             <table class="w-full text-left border-collapse min-w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 text-sm">
+                        <th class="p-4 font-semibold">Token</th>
                         <th class="p-4 font-semibold">Nº Pedido / Fecha</th>
                         <th class="p-4 font-semibold">Cliente</th>
                         <th class="p-4 font-semibold">Estado</th>
@@ -53,6 +54,7 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="p-4 font-medium text-gray-800 whitespace-nowrap">
                             #{{ p.id }}
+                            #{{ p.token }}
                             <span class="block text-xs text-gray-500">{{ p.fecha|date:"d/m/Y H:i" }}</span>
                         </td>
                         <td class="p-4 text-gray-600 whitespace-nowrap">
@@ -63,10 +65,14 @@
                         </td>
                         <td class="p-4 whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full text-xs font-semibold
-                                {% if p.estado == 'Completado' %} bg-green-50 text-green-700 border border-green-200
-                                {% elif p.estado == 'Cancelado' %} bg-red-50 text-red-700 border border-red-200
+                                {% if p.estado == 3 %} bg-green-50 text-green-700 border border-green-200
+                                {% elif p.estado == 2 %} bg-blue-50 text-blue-700 border border-blue-200
+                                {% elif p.estado == 4 %} bg-red-50 text-red-700 border border-red-200
                                 {% else %} bg-yellow-50 text-yellow-700 border border-yellow-200 {% endif %}">
-                                {{ p.estado }}
+                                {% if p.estado == 1 %} Pendiente {% endif %}
+                                {% if p.estado == 2 %} Procesando {% endif %}
+                                {% if p.estado == 3 %} Completado {% endif %}
+                                {% if p.estado == 4 %} Cancelado {% endif %}
                             </span>
                         </td>
                         <td class="p-4 font-semibold text-gray-800 whitespace-nowrap">

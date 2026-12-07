@@ -1,17 +1,31 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate, login
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.contrib.auth.models import User, Permission, Group
 from django.contrib import messages
 from django.core.files.storage import FileSystemStorage
 from django.conf import settings
 from django.utils import timezone
+from django.db.models import F
 from django.db.models.deletion import ProtectedError, RestrictedError
 import os
 import uuid
+from decimal import Decimal, InvalidOperation
 
 from .models import Cliente, Producto, Pedido, Incidencia, PedidoProducto
+
+
+MAPA_ESTADOS = {
+    '1': 1,
+    '2': 2,
+    '3': 3,
+    'Pendiente': 1,
+    'Procesando': 2,
+    'Entregado': 3,
+    'Completado': 3,
+    'Cancelado': 4, 
+}
 
 def login_view(request):
 
@@ -419,80 +433,113 @@ def pedidos_list(request):
     })
 
 @login_required(login_url='/')
-@transaction.atomic
 def pedidos_add(request):
     clientes = Cliente.objects.all()
     productos = Producto.objects.all()
 
     if request.method == 'POST':
-        
         token_raw = request.POST.get("token", "").strip()
-        
+
         if not token_raw:
-            try:
-                token = uuid.UUID(token_raw)
-            except ValueError:
-                messages.error(request, f"Error al crear el pedido. Token de envío no válido")
-                return redirect('pedidos_list')
-        else:
-            token = token_raw
-            
-        pedido_existente = Pedido.objects.filter(token=token).first()
-        if pedido_existente:
+            messages.error(request, "Error al crear el pedido. Falta el token de envío.")
+            return redirect('pedidos_list')
+
+        try:
+            token = str(uuid.UUID(token_raw))
+        except ValueError:
+            messages.error(request, "Error al crear el pedido. Token de envío no válido.")
+            return redirect('pedidos_list')
+
+        if Pedido.objects.filter(token=token).exists():
             messages.info(request, "Este pedido ya había sido registrado anteriormente.")
             return redirect('pedidos_list')
-        
+
         try:
             id_cliente = request.POST.get('cliente')
-            estado = request.POST.get('estado')
+            estado = int(request.POST.get('estado', '1'))
             cliente = get_object_or_404(Cliente, pk=id_cliente)
-            total_pedido = 0.00
-
-            pedido = Pedido.objects.create(
-                token=token,
-                cliente=cliente,
-                estado=estado,
-                total=total_pedido
-            )
 
             productos_ids = request.POST.getlist('productos[]')
             cantidades = request.POST.getlist('cantidades[]')
             precios_unidad = request.POST.getlist('precios[]')
 
-            for prod_id, cantidad, precio_modificado in zip(productos_ids, cantidades, precios_unidad):
-                cant = int(cantidad or 0)
-                if prod_id and cant > 0:
-                    producto = Producto.objects.get(pk=prod_id)
-                    precio_unit = float(precio_modificado) if precio_modificado else float(producto.precio)
-                    
-                    subtotal = precio_unit * cant
-                    total_pedido += subtotal
+            total_pedido = Decimal('0.00')
 
-                    PedidoProducto.objects.create(
-                        pedido=pedido,
-                        producto=producto,
-                        cantidad=cant,
-                        precio=precio_unit  # Precio indicado en formulario, por defecto el precio del producto si no se modifica
-                    )
+            with transaction.atomic():
+                if Pedido.objects.filter(token=token).exists():
+                    messages.info(request, "Este pedido ya había sido registrado anteriormente.")
+                    return redirect('pedidos_list')
 
-            pedido.total = total_pedido
-            pedido.save()
+                estado_raw = (request.POST.get('estado') or '1').strip()
+                estado = MAPA_ESTADOS.get(estado_raw, 1)
+
+                pedido = Pedido.objects.create(
+                    token=token,
+                    cliente=cliente,
+                    estado=estado,
+                    total=Decimal('0.00'),
+                )
+
+                for prod_id, cantidad, precio_modificado in zip(productos_ids, cantidades, precios_unidad):
+                    cant = int(cantidad or 0)
+                    if prod_id and cant > 0:
+                        producto = Producto.objects.select_for_update().get(pk=prod_id)
+                        stock_actual = producto.stock or 0
+
+                        if stock_actual < cant:
+                            raise ValueError(
+                                f"Stock insuficiente para '{producto.nombre}' "
+                                f"(disponible: {stock_actual}, solicitado: {cant})."
+                            )
+
+                        try:
+                            precio_unit = (
+                                Decimal(str(precio_modificado).strip().replace(',', '.'))
+                                if precio_modificado not in (None, '')
+                                else Decimal(str(producto.precio or 0))
+                            )
+                        except InvalidOperation:
+                            precio_unit = Decimal(str(producto.precio or 0))
+
+                        subtotal = precio_unit * cant
+                        total_pedido += subtotal
+
+                        PedidoProducto.objects.create(
+                            pedido=pedido,
+                            producto=producto,
+                            cantidad=cant,
+                            precio=precio_unit,
+                        )
+
+                        # Actualizo el stock del producto
+                        Producto.objects.filter(pk=producto.pk).update(
+                            stock=F('stock') - cant
+                        )
+
+                pedido.total = total_pedido
+                pedido.save(update_fields=['total'])
 
             messages.success(request, 'Pedido creado correctamente.')
+            return redirect('pedidos_list')
+
+        except IntegrityError:
+            messages.info(request, "Este pedido ya había sido registrado anteriormente.")
             return redirect('pedidos_list')
 
         except Exception as e:
             messages.error(request, f"Error al crear el pedido: {e}")
             return render(request, 'gestion/admin/pedidos/add.html', {
                 'accion': 'Crear',
+                'token': token,
                 'clientes': clientes,
-                'productos': productos
+                'productos': productos,
             })
 
     return render(request, 'gestion/admin/pedidos/add.html', {
         'accion': 'Crear',
+        'token': str(uuid.uuid4()),
         'clientes': clientes,
-        'productos': productos
+        'productos': productos,
     })
             
 @login_required(login_url='/')
