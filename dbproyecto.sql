@@ -16,8 +16,8 @@
 
 
 -- Volcando estructura de base de datos para dbproyecto
-CREATE DATABASE IF NOT EXISTS `dbproyecto` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
-USE `dbproyecto`;
+CREATE DATABASE IF NOT EXISTS `salome_dbproyecto` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `salome_dbproyecto`;
 
 -- Volcando estructura para tabla dbproyecto.auth_group
 DROP TABLE IF EXISTS `auth_group`;

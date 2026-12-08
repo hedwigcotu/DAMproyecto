@@ -27,11 +27,13 @@ SECRET_KEY = 'django-insecure-$b!4perkkk&rpe5e%i#4oqks!3dvz3%la1%n9#gny^)(c+27@g
 DEBUG = True
 
 ALLOWED_HOSTS = [
+    'salome.alwaysdata.net',                   # alwaysdata
     'ensnare-sudden-outsider.ngrok-free.dev',  # ngrok
     '127.0.0.1',                               # pruebas locales
     'localhost',                               # pruebas locales
 ]
 CSRF_TRUSTED_ORIGINS = [
+    'https://salome.alwaysdata.net',
     'https://ensnare-sudden-outsider.ngrok-free.dev',
 ]
 
@@ -85,9 +87,11 @@ WSGI_APPLICATION = 'proyecto.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'dbproyecto',     
-        'USER': 'root',         
-        'PASSWORD': '', 
+        'NAME': 'salome_dbproyecto',     
+        #'USER': 'salome_damuser',         
+        'USER': 'damuser',         
+        'PASSWORD': 'dam2026$', 
+        #'HOST': 'mysql-salome.alwaysdata.net',
         'HOST': 'localhost',
         'PORT': '3306',
     }
@@ -129,7 +133,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
