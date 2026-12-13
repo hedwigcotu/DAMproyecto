@@ -53,12 +53,12 @@
                     </a>
                     {% endif %}
 
-                    <!-- Productos / Stock -->
+                    <!-- Almacen -->
                     {% if super_usuario or 'Administración' in permisos or 'Comercial' in permisos %}
                     <a href="/productos/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
                         {% if '/productos/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
                         <span class="material-symbols-outlined text-xl">inventory_2</span>
-                        <span>Productos / Stock</span>
+                        <span>Alamacén / Stock</span>
                     </a>
                     {% endif %}
 
