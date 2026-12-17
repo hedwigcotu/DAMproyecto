@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS `auth_group` (
   UNIQUE KEY `name` (`name`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.auth_group: ~5 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.auth_group: ~6 rows (aproximadamente)
 DELETE FROM `auth_group`;
 INSERT INTO `auth_group` (`id`, `name`) VALUES
 	(1, 'Administración'),
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS `auth_permission` (
   CONSTRAINT `auth_permission_content_type_id_2f476e4b_fk_django_co` FOREIGN KEY (`content_type_id`) REFERENCES `django_content_type` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=76 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.auth_permission: ~48 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.auth_permission: ~40 rows (aproximadamente)
 DELETE FROM `auth_permission`;
 INSERT INTO `auth_permission` (`id`, `name`, `content_type_id`, `codename`) VALUES
 	(1, 'Añadir Pedidos', 7, 'add_pedidos'),
@@ -177,10 +177,10 @@ CREATE TABLE IF NOT EXISTS `auth_user` (
   UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB AUTO_INCREMENT=633 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.auth_user: ~63 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.auth_user: ~135 rows (aproximadamente)
 DELETE FROM `auth_user`;
 INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `username`, `first_name`, `last_name`, `email`, `is_staff`, `is_active`, `date_joined`) VALUES
-	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-12-07 14:01:24.126271', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357'),
+	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-12-17 17:35:02.767744', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357'),
 	(4, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2025-01-29 14:00:00.000000', 0, 'elena.dominguez4', 'Elena', 'Domínguez Navarro', 'elena.dominguez4@example.com', 0, 1, '2025-01-19 14:00:00.000000'),
 	(5, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2025-01-30 15:00:00.000000', 0, 'pedro.gil5', 'Pedro', 'Gil Serrano', 'pedro.gil5@example.com', 0, 1, '2025-01-20 15:00:00.000000'),
 	(6, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2025-01-31 16:00:00.000000', 0, 'elena.ramos6', 'Elena', 'Ramos Jiménez', 'elena.ramos6@example.com', 0, 1, '2025-01-21 16:00:00.000000'),
@@ -329,7 +329,7 @@ CREATE TABLE IF NOT EXISTS `auth_user_groups` (
   CONSTRAINT `auth_user_groups_user_id_6a12ed8b_fk_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=633 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.auth_user_groups: ~64 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.auth_user_groups: ~136 rows (aproximadamente)
 DELETE FROM `auth_user_groups`;
 INSERT INTO `auth_user_groups` (`id`, `user_id`, `group_id`) VALUES
 	(1, 1, 1),
@@ -604,7 +604,7 @@ CREATE TABLE IF NOT EXISTS `django_content_type` (
   UNIQUE KEY `django_content_type_app_label_model_76bd3d3b_uniq` (`app_label`,`model`)
 ) ENGINE=InnoDB AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.django_content_type: ~6 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.django_content_type: ~10 rows (aproximadamente)
 DELETE FROM `django_content_type`;
 INSERT INTO `django_content_type` (`id`, `app_label`, `model`) VALUES
 	(1, 'admin', 'logentry'),
@@ -663,7 +663,7 @@ CREATE TABLE IF NOT EXISTS `django_session` (
 -- Volcando datos para la tabla salome_dbproyecto.django_session: ~11 rows (aproximadamente)
 DELETE FROM `django_session`;
 INSERT INTO `django_session` (`session_key`, `session_data`, `expire_date`) VALUES
-	('ctve3maqevop9y7t4jfjf466peb5l9av', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xaZHQ:kcj8dMnDYiU7SD-xMcU0wExWcTbRFpq7lvPeFcaA-6U', '2026-12-21 14:01:24.242401'),
+	('asvyo2ur8so5rxnyvlp257i8jf1ipj3a', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xeFNe:1j3ef-3hLRiXvELpun0dCEACtt-TR7E36UpqxIi5vos', '2026-12-31 17:35:02.834580'),
 	('gv3ilct7svt542uii0wid8i88go6bsf8', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0TP:XvTb96NnSfJd7NsYS86HDBJgzxjmsYEGyDvyduC858I', '2026-11-11 10:01:35.548579'),
 	('itsf60tmnw7yqkfebsedsamltqm992ie', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0ao:l-y0Ehuit4FLKfIUhoqPzh7rop7yB0-YehpmDXpQTqA', '2026-11-11 10:09:14.584025'),
 	('lk2pixruoycwkfgxh8wj5ij59s9vp94o', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JF:BH5pz8-V2Qs3rbYH2vU6p2jZC0_kVwszc-XGtKlCgs0', '2026-11-11 11:59:13.829892'),
@@ -713,7 +713,7 @@ CREATE TABLE IF NOT EXISTS `pedidos` (
   CONSTRAINT `FKClientes` FOREIGN KEY (`id_cliente`) REFERENCES `clientes` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=181 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.pedidos: ~3 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.pedidos: ~180 rows (aproximadamente)
 DELETE FROM `pedidos`;
 INSERT INTO `pedidos` (`id`, `id_cliente`, `token`, `fecha`, `descripcion`, `estado`, `total`) VALUES
 	(1, 33, '51b36e10-1a6d-4b05-b448-b93df81d36e1', '2025-01-17 18:21:00', 'Pedido de equipamiento informático para oficina central (Ref #0001)', 2, 241.47),
@@ -913,7 +913,7 @@ CREATE TABLE IF NOT EXISTS `pedidos_productos` (
   CONSTRAINT `FKProductos` FOREIGN KEY (`id_producto`) REFERENCES `productos` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=241 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.pedidos_productos: ~0 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.pedidos_productos: ~240 rows (aproximadamente)
 DELETE FROM `pedidos_productos`;
 INSERT INTO `pedidos_productos` (`id`, `id_pedido`, `id_producto`, `precio`, `cantidad`) VALUES
 	(1, 1, 94, 80.49, 3),
@@ -1170,7 +1170,7 @@ CREATE TABLE IF NOT EXISTS `productos` (
   UNIQUE KEY `id` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=121 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.productos: ~2 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.productos: ~120 rows (aproximadamente)
 DELETE FROM `productos`;
 INSERT INTO `productos` (`id`, `nombre`, `descripcion`, `img`, `precio`, `stock`) VALUES
 	(1, 'Licencia SoftWorld ERP Modulo 1', 'Licencia de software empresarial para gestión de módulos de negocio y procesos internos. Modelo especificación v1.', 'productos/sw_erp_001.jpg', 821.4, 8),
