@@ -5,91 +5,171 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Proyecto DAM{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        ink: '#18181b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20;
+        }
+    </style>
 </head>
-<body class="bg-gray-100 font-sans antialiased">
+<body class="bg-[#F6F6F4] text-zinc-900 font-sans antialiased">
     <div class="flex h-screen overflow-hidden">
-        
-        <!-- Menu lateral -->
-        <aside class="w-64 bg-gray-900 text-white hidden md:flex flex-col justify-between shadow-xl">
-            <div>
-                <div class="px-6 py-6 border-b border-gray-800">
-                    <h1 class="text-xl font-bold text-blue-400">🚀 PROYECTO DAM</h1>
-                </div>
-                
-                <nav class="mt-6 px-4 space-y-2">
-                    <!-- Dashboard -->
-                    <a href="/dashboard/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
-                        {% if request.path == '/dashboard/' %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
-                        <span class="material-symbols-outlined text-xl">dashboard</span>
-                        <span>Dashboard</span>
-                    </a>
 
-                    <!-- Usuarios -->
-                    {% if super_usuario %}
-                    <a href="/usuarios/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
-                        {% if '/usuarios/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
-                        <span class="material-symbols-outlined text-xl">group</span>
+        <!-- Fondo oscuro menú móvil -->
+        <div id="mobile-overlay" onclick="toggleMenu()" class="fixed inset-0 bg-zinc-900/40 backdrop-blur-[1px] z-20 hidden md:hidden"></div>
+
+        <!-- Menú lateral -->
+        <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-60 bg-[#FFFFFF] border-r border-zinc-200/80 flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out">
+            <div>
+                <!-- Marca -->
+                <div class="h-16 px-5 flex items-center justify-between border-b border-zinc-100">
+                    <a href="/dashboard/" class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm tracking-tight">
+                            PD
+                        </div>
+                        <div class="leading-tight">
+                            <span class="block text-sm font-semibold text-zinc-900 tracking-tight">Proyecto DAM</span>
+                            <span class="block text-[11px] text-zinc-400">Panel interno</span>
+                        </div>
+                    </a>
+                    <button type="button" onclick="toggleMenu()" class="md:hidden text-zinc-400 hover:text-zinc-700">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <!-- Navegación -->
+                <nav class="mt-5 px-3 space-y-1">
+                    <p class="px-3 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Principal</p>
+
+                    {% if request.user.is_authenticated %}
+                    <a href="/dashboard/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
+                        {% if request.path == '/dashboard/' %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
+                        <span class="material-symbols-outlined text-[19px]">grid_view</span>
+                        <span>Resumen</span>
+                    </a>
+                    {% endif %}
+
+                    {% if super_usuario or 'Dirección' in permisos %}
+                    <a href="/usuarios/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
+                        {% if '/usuarios/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
+                        <span class="material-symbols-outlined text-[19px]">manage_accounts</span>
                         <span>Usuarios</span>
                     </a>
                     {% endif %}
 
-                    <!-- Clientes -->
-                    {% if super_usuario or 'Administración' in permisos or 'Comercial' in permisos %}
-                    <a href="/clientes/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
-                        {% if '/clientes/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
-                        <span class="material-symbols-outlined text-xl">badge</span>
+                    {% if super_usuario or 'Administración' in permisos or 'Comercial' in permisos or 'Soporte' in permisos or 'Clientes Finales' in permisos %}
+                    <a href="/clientes/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
+                        {% if '/clientes/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
+                        <span class="material-symbols-outlined text-[19px]">group</span>
                         <span>Clientes</span>
                     </a>
                     {% endif %}
 
-                   
-                    <!-- Pedidos -->
-                    {% if super_usuario or 'Clientes Finales' in permisos %}
-                    <a href="/pedidos/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
-                        {% if '/pedidos/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
-                        <span class="material-symbols-outlined text-xl">shopping_cart</span>
+                    {% if super_usuario or 'Comercial' in permisos or 'Almacén' in permisos or 'Soporte' in permisos or 'Administración' in permisos or 'Clientes Finales' in permisos %}
+                    <a href="/pedidos/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
+                        {% if '/pedidos/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
+                        <span class="material-symbols-outlined text-[19px]">receipt_long</span>
                         <span>Pedidos</span>
                     </a>
                     {% endif %}
 
-                    <!-- Almacen -->
-                    {% if super_usuario or 'Administración' in permisos or 'Comercial' in permisos %}
-                    <a href="/productos/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
-                        {% if '/productos/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
-                        <span class="material-symbols-outlined text-xl">inventory_2</span>
-                        <span>Alamacén / Stock</span>
+                    {% if super_usuario or 'Almacén' in permisos or 'Comercial' in permisos or 'Administración' in permisos %}
+                    <a href="/productos/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
+                        {% if '/productos/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
+                        <span class="material-symbols-outlined text-[19px]">inventory_2</span>
+                        <span>Almacén y Stock</span>
                     </a>
                     {% endif %}
 
-                    <!-- Incidencias -->
-                    {% if super_usuario or 'Clientes Finales' in permisos %}
-                    <a href="/incidencias/" class="flex items-center px-4 py-2.5 rounded-lg transition font-medium space-x-3
-                        {% if '/incidencias/' in request.path %} bg-blue-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}">
-                        <span class="material-symbols-outlined text-xl">report_problem</span>
+                    <!-- Incidencias (desactivado)
+                    <a href="/incidencias/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
+                        {% if '/incidencias/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
+                        <span class="material-symbols-outlined text-[19px]">support_agent</span>
                         <span>Incidencias</span>
                     </a>
-                    {% endif %}
+                    -->
                 </nav>
             </div>
-            <div class="p-4 border-t border-gray-800">
-                <a href="/" class="flex items-center justify-center w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm">Cerrar Sesión</a>
+
+            <!-- Usuario y cierre de sesión -->
+            <div class="p-3 border-t border-zinc-100">
+                <div class="flex items-center justify-between gap-2 px-2 py-2 rounded-lg">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-semibold uppercase shrink-0">
+                            {{ request.user.username|slice:":2" }}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-zinc-800 truncate">{{ request.user.username }}</p>
+                            <p class="text-[11px] text-zinc-400 truncate">Sesión activa</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'logout' %}" title="Cerrar sesión" class="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors shrink-0">
+                        <span class="material-symbols-outlined text-[19px]">logout</span>
+                    </a>
+                </div>
             </div>
         </aside>
 
-        <!-- Contenido principal variable -->
+        <!-- Contenido principal -->
         <div class="flex-1 flex flex-col overflow-hidden">
-            <header class="bg-white shadow-sm h-16 flex items-center px-6 z-10">
-                <span class="text-gray-700 font-semibold">{% block header_title %}Panel de Administración{% endblock %}</span>
+            <header class="bg-white/80 backdrop-blur-md border-b border-zinc-200/80 h-16 flex items-center justify-between px-4 sm:px-6 z-10">
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="toggleMenu()" class="md:hidden p-1.5 text-zinc-600 hover:bg-zinc-100 rounded-lg">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
+                    <h2 class="text-[15px] font-semibold text-zinc-800 tracking-tight">
+                        {% block header_title %}Panel de Administración{% endblock %}
+                    </h2>
+                </div>
+
+                <!-- Espacio derecho opcional para acciones rápidas -->
+                <div class="flex items-center gap-2">
+                    {% block header_actions %}{% endblock %}
+                </div>
             </header>
 
-            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-6 flex items-center justify-center">
-                {% block content %}
-                <!-- Contenido Página -->
-                {% endblock %}
+            <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+                <div class="max-w-7xl mx-auto">
+                    {% block content %}
+                    <!-- Contenido de cada página -->
+                    {% endblock %}
+                </div>
             </main>
         </div>
 
     </div>
+
+    <script>
+        function toggleMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+    </script>
 </body>
 </html>

@@ -1,40 +1,69 @@
 {% extends 'gestion/admin/template.html' %}
 
 {% block title %}{{ accion }} Pedido - Proyecto DAM{% endblock %}
-{% block header_title %}Gestión de Pedidos / {{ accion }}{% endblock %}
+{% block header_title %}Pedidos / {{ accion }}{% endblock %}
 
 {% block content %}
-<div id="app-pedido" class="w-full max-w-5xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200">
-    <h2 class="text-xl font-bold text-gray-800 mb-6">{{ accion }} Pedido</h2>
+<div id="app-pedido" class="w-full max-w-5xl mx-auto space-y-6">
 
+    <!-- Encabezado y enlace de retorno -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <a href="{% url 'pedidos_list' %}" class="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 transition-colors mb-1.5">
+                <span class="material-symbols-outlined text-[15px]">arrow_back</span>
+                Volver a pedidos
+            </a>
+            <h1 class="text-xl font-semibold text-zinc-900 tracking-tight">{{ accion }} pedido</h1>
+            <p class="text-sm text-zinc-500 mt-0.5">
+                Asigna cliente y estado, selecciona productos con stock y revisa el importe total.
+            </p>
+        </div>
+    </div>
+
+    <!-- Alertas -->
     {% if messages %}
-        <div class="mb-6 space-y-2">
+        <div class="space-y-2.5">
             {% for message in messages %}
-                <div class="p-4 rounded-lg text-sm font-medium shadow-sm flex items-center justify-between
-                    {% if message.tags == 'error' %} bg-red-50 text-red-700 border border-red-200
-                    {% elif message.tags == 'success' %} bg-green-50 text-green-700 border border-green-200
-                    {% elif message.tags == 'warning' %} bg-yellow-50 text-yellow-700 border border-yellow-200
-                    {% else %} bg-blue-50 text-blue-700 border border-blue-200 {% endif %}">
-                    <span>{{ message }}</span>
-                    <button type="button" onclick="this.parentElement.style.display='none';" class="ml-4 text-lg font-bold">&times;</button>
+                <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border
+                    {% if message.tags == 'error' %} bg-red-50/80 text-red-700 border-red-200/80
+                    {% elif message.tags == 'success' %} bg-emerald-50/80 text-emerald-700 border-emerald-200/80
+                    {% elif message.tags == 'warning' %} bg-amber-50/80 text-amber-800 border-amber-200/80
+                    {% else %} bg-zinc-50 text-zinc-700 border-zinc-200/80 {% endif %}"
+                    role="alert">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-[18px] shrink-0">
+                            {% if message.tags == 'error' %}error
+                            {% elif message.tags == 'success' %}check_circle
+                            {% elif message.tags == 'warning' %}warning
+                            {% else %}info{% endif %}
+                        </span>
+                        <span>{{ message }}</span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.style.display='none';" class="text-current opacity-60 hover:opacity-100 transition-opacity p-0.5">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    </button>
                 </div>
             {% endfor %}
         </div>
     {% endif %}
 
-    <form method="POST" class="space-y-6" @submit="validarEnvio">
+    <form method="POST" @submit="validarEnvio" class="space-y-6">
         {% csrf_token %}
         <input type="hidden" name="token" value="{{ token }}">
 
-        <!-- Cliente y Estado -->
-        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
-            <h3 class="text-sm font-bold text-blue-800 mb-3">Información General del Pedido</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Información general -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 p-6 sm:p-7">
+            <div class="mb-5">
+                <h2 class="text-sm font-semibold text-zinc-900">Datos del pedido</h2>
+                <p class="text-xs text-zinc-500 mt-0.5">Cliente destinatario y estado actual de tramitación.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-gray-700 text-sm font-semibold mb-2">Cliente</label>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1.5">Cliente <span class="text-red-500">*</span></label>
                     <select name="cliente" required
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="" disabled selected>-- Selecciona un cliente --</option>
+                        class="w-full px-3.5 py-2 text-sm bg-white border border-zinc-200 rounded-lg text-zinc-900 focus:outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">
+                        <option value="" disabled {% if not pedido.cliente.id %}selected{% endif %}>-- Selecciona un cliente --</option>
                         {% for cli in clientes %}
                             <option value="{{ cli.id }}" {% if pedido.cliente.id == cli.id %}selected{% endif %}>
                                 {{ cli.nombre }} {{ cli.apellidos }} {% if cli.razon_social %}({{ cli.razon_social }}){% endif %}
@@ -44,9 +73,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-gray-700 text-sm font-semibold mb-2">Estado del Pedido</label>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1.5">Estado del pedido <span class="text-red-500">*</span></label>
                     <select name="estado" required
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        class="w-full px-3.5 py-2 text-sm bg-white border border-zinc-200 rounded-lg text-zinc-900 focus:outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">
                         <option value="1" {% if pedido.estado == 1 %}selected{% endif %}>Pendiente</option>
                         <option value="2" {% if pedido.estado == 2 %}selected{% endif %}>Procesando</option>
                         <option value="3" {% if pedido.estado == 3 %}selected{% endif %}>Completado</option>
@@ -56,119 +85,143 @@
             </div>
         </div>
 
-        <!-- Buscador de productos (máximo 10 productos) -->
-        <div class="border border-gray-200 p-4 rounded-lg space-y-4">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+        <!-- Buscador y catálogo de productos -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+            <div class="p-6 sm:p-7 border-b border-zinc-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                    <h3 class="text-sm font-bold text-gray-800">Buscar y Añadir Productos</h3>
-                    <p class="text-xs text-gray-500">Mostrando hasta 10 coincidencias. El stock se reserva temporalmente al añadir al carro.</p>
+                    <h2 class="text-sm font-semibold text-zinc-900">Catálogo de productos</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Hasta 10 resultados visibles. El stock disponible se descuenta al añadir al carrito.</p>
                 </div>
-                <input type="text" v-model="busqueda" placeholder="Buscar producto por nombre..."
-                    class="w-full md:w-80 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+                <div class="relative w-full md:w-80">
+                    <span class="material-symbols-outlined text-[18px] text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                    <input type="text" v-model="busqueda" placeholder="Buscar por nombre..."
+                        class="w-full pl-9 pr-3.5 py-2 text-sm bg-zinc-50/60 border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">
+                </div>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 text-xs">
-                            <th class="p-3 font-semibold">Producto</th>
-                            <th class="p-3 font-semibold text-center w-32">Stock Disp.</th>
-                            <th class="p-3 font-semibold text-right w-32">Precio Ref.</th>
-                            <th class="p-3 font-semibold text-right w-32">Acción</th>
+                        <tr class="bg-zinc-50/70 border-b border-zinc-200/80 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <th class="px-5 py-3">Producto</th>
+                            <th class="px-5 py-3 text-center w-36">Stock disp.</th>
+                            <th class="px-5 py-3 text-right w-36">Precio ref.</th>
+                            <th class="px-5 py-3 text-right w-32">Acción</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 text-sm">
-                        <tr v-for="prod in productosFiltrados" :key="prod.id">
-                            <td class="p-3 font-medium text-gray-800">[[ prod.nombre ]]</td>
-                            <td class="p-3 text-center">
-                                <span :class="stockDisponible(prod) > 0 ? 'text-green-700 bg-green-50' : 'text-red-700 bg-red-50'"
-                                      class="px-2 py-0.5 rounded text-xs font-semibold">
+                    <tbody class="divide-y divide-zinc-100 text-sm">
+                        <tr v-for="prod in productosFiltrados" :key="prod.id" class="hover:bg-zinc-50/60 transition-colors">
+                            <td class="px-5 py-3 font-medium text-zinc-900">[[ prod.nombre ]]</td>
+                            <td class="px-5 py-3 text-center tabular-nums">
+                                <span :class="stockDisponible(prod) > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200/70' : 'text-red-700 bg-red-50 border-red-200/70'"
+                                      class="inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-medium">
                                     [[ stockDisponible(prod) ]]
                                 </span>
                             </td>
-                            <td class="p-3 text-right">[[ prod.precio.toFixed(2) ]] €</td>
-                            <td class="p-3 text-right">
+                            <td class="px-5 py-3 text-right text-zinc-700 tabular-nums">[[ prod.precio.toFixed(2) ]] €</td>
+                            <td class="px-5 py-3 text-right">
                                 <button type="button"
                                     @click="agregarAlCarro(prod)"
                                     :disabled="stockDisponible(prod) <= 0"
-                                    class="px-3 py-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded text-xs font-semibold transition">
-                                    + Añadir
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-100 disabled:text-zinc-400 disabled:cursor-not-allowed text-white rounded-lg text-xs font-medium transition-colors">
+                                    <span class="material-symbols-outlined text-[15px]">add</span>
+                                    Añadir
                                 </button>
                             </td>
                         </tr>
                         <tr v-if="productosFiltrados.length === 0">
-                            <td colspan="4" class="p-4 text-center text-gray-500">No se encontraron productos.</td>
+                            <td colspan="4" class="px-5 py-8 text-center text-sm text-zinc-400">
+                                No se encontraron productos que coincidan con la búsqueda.
+                            </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- carro compra -->
-        <div class="border border-blue-200 bg-blue-50/30 p-4 rounded-lg space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-gray-800">Carrito del Pedido ([[ carrito.length ]] artículos)</h3>
+        <!-- Carrito del pedido -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+            <div class="p-6 sm:p-7 border-b border-zinc-100 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-sm font-semibold text-zinc-900">Líneas del pedido</h2>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-700 tabular-nums">
+                        [[ carrito.length ]]
+                    </span>
+                </div>
+
                 <button v-if="carrito.length > 0" type="button" @click="vaciarCarro"
-                    class="text-xs text-red-600 hover:underline font-semibold">
-                    Vaciar carrito (restaurar stock)
+                    class="text-xs font-medium text-zinc-500 hover:text-red-600 transition-colors inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px]">restart_alt</span>
+                    Vaciar carrito
                 </button>
             </div>
 
-            <div class="overflow-x-auto bg-white rounded-lg border border-gray-200">
+            <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 text-xs">
-                            <th class="p-3 font-semibold">Producto</th>
-                            <th class="p-3 font-semibold text-center w-36">Cantidad</th>
-                            <th class="p-3 font-semibold text-right w-40">Precio Unit. (€)</th>
-                            <th class="p-3 font-semibold text-right w-32">Subtotal</th>
-                            <th class="p-3 font-semibold text-center w-20">Quitar</th>
+                        <tr class="bg-zinc-50/70 border-b border-zinc-200/80 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <th class="px-5 py-3">Producto</th>
+                            <th class="px-5 py-3 text-center w-40">Cantidad</th>
+                            <th class="px-5 py-3 text-right w-40">Precio unit. (€)</th>
+                            <th class="px-5 py-3 text-right w-36">Subtotal</th>
+                            <th class="px-5 py-3 text-center w-20">Quitar</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 text-sm">
-                        <tr v-for="(item, index) in carrito" :key="item.id">
-                            <td class="p-3 font-medium text-gray-800">
+                    <tbody class="divide-y divide-zinc-100 text-sm">
+                        <tr v-for="(item, index) in carrito" :key="item.id" class="hover:bg-zinc-50/50 transition-colors">
+                            <td class="px-5 py-3.5 font-medium text-zinc-900">
                                 [[ item.nombre ]]
-                                <!-- Inputs ocultos para Django POST -->
                                 <input type="hidden" name="productos[]" :value="item.id">
                                 <input type="hidden" name="cantidades[]" :value="item.cantidad">
                                 <input type="hidden" name="precios[]" :value="item.precio">
                             </td>
-                            <td class="p-3 text-center">
-                                <div class="inline-flex items-center border border-gray-300 rounded-lg">
-                                    <button type="button" @click="decrementar(item)" class="px-2.5 py-1 text-gray-600 hover:bg-gray-100">-</button>
+                            <td class="px-5 py-3.5 text-center">
+                                <div class="inline-flex items-center border border-zinc-200 rounded-lg overflow-hidden bg-white">
+                                    <button type="button" @click="decrementar(item)"
+                                        class="px-2.5 py-1 text-zinc-600 hover:bg-zinc-100 transition-colors text-xs font-medium">
+                                        &minus;
+                                    </button>
                                     <input type="number" v-model.number="item.cantidad" @change="validarCantidad(item)"
                                         min="1" :max="item.stockOriginal"
-                                        class="w-14 text-center text-sm focus:outline-none">
+                                        class="w-12 text-center text-sm text-zinc-900 tabular-nums focus:outline-none">
                                     <button type="button" @click="incrementar(item)"
                                         :disabled="item.cantidad >= item.stockOriginal"
-                                        class="px-2.5 py-1 text-gray-600 hover:bg-gray-100 disabled:opacity-40">+</button>
+                                        class="px-2.5 py-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-35 transition-colors text-xs font-medium">
+                                        +
+                                    </button>
                                 </div>
                             </td>
-                            <td class="p-3 text-right">
+                            <td class="px-5 py-3.5 text-right">
                                 <input type="number" step="0.01" min="0" v-model.number="item.precio"
-                                    class="w-28 px-2 py-1 border border-gray-300 rounded text-right text-sm">
+                                    class="w-28 px-2.5 py-1 bg-white border border-zinc-200 rounded-lg text-right text-sm text-zinc-900 tabular-nums focus:outline-none focus:border-zinc-400">
                             </td>
-                            <td class="p-3 text-right font-semibold text-gray-800">
+                            <td class="px-5 py-3.5 text-right font-semibold text-zinc-900 tabular-nums">
                                 [[ (item.cantidad * (item.precio || 0)).toFixed(2) ]] €
                             </td>
-                            <td class="p-3 text-center">
-                                <button type="button" @click="eliminarDelCarro(index)"
-                                    class="text-red-600 hover:text-red-800 font-bold text-sm">
-                                    &times;
+                            <td class="px-5 py-3.5 text-center">
+                                <button type="button" @click="eliminarDelCarro(index)" title="Quitar línea"
+                                    class="p-1 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors inline-flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-[18px]">close</span>
                                 </button>
                             </td>
                         </tr>
                         <tr v-if="carrito.length === 0">
-                            <td colspan="5" class="p-6 text-center text-gray-500">
-                                El carrito está vacío. Busca y añade productos arriba.
+                            <td colspan="5" class="px-5 py-10 text-center">
+                                <span class="material-symbols-outlined text-zinc-300 text-3xl mb-1.5 block">shopping_bag</span>
+                                <p class="text-sm font-medium text-zinc-600">El carrito está vacío</p>
+                                <p class="text-xs text-zinc-400 mt-0.5">Busca y añade productos desde el catálogo superior.</p>
                             </td>
                         </tr>
                     </tbody>
-                    <tfoot v-if="carrito.length > 0" class="bg-gray-50 border-t border-gray-200">
+                    <tfoot v-if="carrito.length > 0" class="bg-zinc-50/70 border-t border-zinc-200/80">
                         <tr>
-                            <td colspan="3" class="p-3 text-right font-bold text-gray-700">Total Estimado:</td>
-                            <td class="p-3 text-right font-bold text-blue-700 text-base">[[ totalCarrito.toFixed(2) ]] €</td>
+                            <td colspan="3" class="px-5 py-3.5 text-right text-xs font-medium uppercase tracking-wider text-zinc-500">
+                                Total estimado
+                            </td>
+                            <td class="px-5 py-3.5 text-right text-base font-semibold text-zinc-900 tabular-nums">
+                                [[ totalCarrito.toFixed(2) ]] €
+                            </td>
                             <td></td>
                         </tr>
                     </tfoot>
@@ -176,14 +229,15 @@
             </div>
         </div>
 
-        <!-- Acciones -->
-        <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-            <a href="{% url 'pedidos_list' %}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold transition">
-                Cancelar Pedidos
+        <!-- Barra de acciones -->
+        <div class="flex items-center justify-end gap-3 pt-1">
+            <a href="{% url 'pedidos_list' %}" class="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg transition-colors">
+                Cancelar
             </a>
             <button type="submit" :disabled="carrito.length === 0"
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition shadow-sm">
-                Terminar Pedido
+                class="px-4 py-2 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed rounded-lg transition-colors inline-flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">check</span>
+                Terminar pedido
             </button>
         </div>
     </form>
@@ -224,7 +278,7 @@ createApp({
             const filtrados = q
                 ? this.productos.filter(p => p.nombre.toLowerCase().includes(q))
                 : this.productos;
-            return filtrados.slice(0, 10); // Máximo 10 en la lista
+            return filtrados.slice(0, 10);
         },
         totalCarrito() {
             return this.carrito.reduce((acc, item) => acc + (item.cantidad * (item.precio || 0)), 0);

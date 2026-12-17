@@ -1,39 +1,293 @@
 {% extends 'gestion/admin/template.html' %}
 
-{% block title %}Panel de Control - Proyecto DAM{% endblock %}
-
-{% block header_title %}Resumen del Sistema{% endblock %}
+{% block title %}Dashboard - Proyecto DAM{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="w-full h-full flex flex-col justify-start">
-    
-    <div class="mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Bienvenido, {{ request.user.username }}</h2>
-        <p class="text-gray-500 text-sm">Estado actual de los registros en la base de datos MySQL.</p>
+<div class="w-full flex flex-col justify-start space-y-6">
+
+    <!-- Encabezado y roles activos -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">Resumen general</h1>
+            <p class="text-sm text-zinc-500 mt-0.5">
+                {% if es_cliente_final %}
+                    Consulta los productos disponibles en almacén y el estado de tus pedidos.
+                {% else %}
+                    Indicadores y actividad visible según tu departamento o rol asignado.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+            {% if super_usuario %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-900 text-white">
+                    <span class="material-symbols-outlined text-[14px]">shield_person</span>
+                    Superusuario
+                </span>
+            {% endif %}
+            {% for g in permisos %}
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-white text-zinc-700 border border-zinc-200/80">
+                    {{ g }}
+                </span>
+            {% endfor %}
+        </div>
     </div>
 
-    <!-- Tarjetas de Estadísticas -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
-            <p class="text-sm font-medium text-gray-400">Clientes</p>
-            <p class="text-3xl font-bold text-gray-800 mt-2">{{ total_clientes }}</p>
+    <!-- Alertas -->
+    {% if messages %}
+        <div class="space-y-2.5">
+            {% for message in messages %}
+                <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border
+                    {% if message.tags == 'error' %} bg-red-50/80 text-red-700 border-red-200/80
+                    {% elif message.tags == 'success' %} bg-emerald-50/80 text-emerald-700 border-emerald-200/80
+                    {% elif message.tags == 'warning' %} bg-amber-50/80 text-amber-800 border-amber-200/80
+                    {% else %} bg-zinc-50 text-zinc-700 border-zinc-200/80 {% endif %}"
+                    role="alert">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-[18px] shrink-0">
+                            {% if message.tags == 'error' %}error
+                            {% elif message.tags == 'success' %}check_circle
+                            {% elif message.tags == 'warning' %}warning
+                            {% else %}info{% endif %}
+                        </span>
+                        <span>{{ message }}</span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.style.display='none';" class="text-current opacity-60 hover:opacity-100 transition-opacity p-0.5">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+            {% endfor %}
         </div>
+    {% endif %}
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-emerald-500">
-            <p class="text-sm font-medium text-gray-400">Productos</p>
-            <p class="text-3xl font-bold text-gray-800 mt-2">{{ total_productos }}</p>
+    <!-- Tarjetas de métricas según permisos del grupo -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% if puede_ver_clientes %}
+        <div class="bg-white p-5 rounded-xl border border-zinc-200/80 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-medium text-zinc-500">
+                    {% if es_cliente_final %}Ficha de cliente{% else %}Clientes{% endif %}
+                </p>
+                <p class="text-2xl font-semibold text-zinc-900 mt-1 tabular-nums">{{ total_clientes }}</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">group</span>
+            </div>
         </div>
+        {% endif %}
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-amber-500">
-            <p class="text-sm font-medium text-gray-400">Pedidos</p>
-            <p class="text-3xl font-bold text-gray-800 mt-2">{{ total_pedidos }}</p>
+        {% if puede_ver_productos %}
+        <div class="bg-white p-5 rounded-xl border border-zinc-200/80 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-medium text-zinc-500">Productos en almacén</p>
+                <p class="text-2xl font-semibold text-zinc-900 mt-1 tabular-nums">{{ total_productos }}</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+            </div>
         </div>
+        {% endif %}
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-rose-500">
-            <p class="text-sm font-medium text-gray-400">Incidencias</p>
-            <p class="text-3xl font-bold text-gray-800 mt-2">{{ total_incidencias }}</p>
+        {% if puede_ver_pedidos %}
+        <div class="bg-white p-5 rounded-xl border border-zinc-200/80 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-medium text-zinc-500">
+                    {% if es_cliente_final %}Mis pedidos{% else %}Pedidos{% endif %}
+                </p>
+                <p class="text-2xl font-semibold text-zinc-900 mt-1 tabular-nums">{{ total_pedidos }}</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            </div>
         </div>
+        {% endif %}
     </div>
+
+    <!-- Listados según rol y grupo -->
+    {% if es_cliente_final %}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {% if puede_ver_productos %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Productos del almacén</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Stock y precios vigentes.</p>
+                </div>
+                <span class="text-xs font-medium text-zinc-500 tabular-nums">{{ total_productos }}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-50/70 border-b border-zinc-200/80 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <th class="px-5 py-3">Producto</th>
+                            <th class="px-5 py-3 text-right">Precio</th>
+                            <th class="px-5 py-3 text-center">Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 text-sm">
+                        {% for p in productos_dashboard %}
+                        <tr class="hover:bg-zinc-50/60 transition-colors">
+                            <td class="px-5 py-3 font-medium text-zinc-900">
+                                {{ p.nombre }}
+                                {% if p.descripcion %}
+                                    <span class="block text-xs font-normal text-zinc-400 truncate max-w-xs mt-0.5">{{ p.descripcion|truncatechars:45 }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-3 text-right font-semibold text-zinc-900 whitespace-nowrap tabular-nums">{{ p.precio }} €</td>
+                            <td class="px-5 py-3 text-center whitespace-nowrap tabular-nums">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border
+                                    {% if p.stock > 10 %} bg-emerald-50 text-emerald-700 border-emerald-200/80
+                                    {% elif p.stock > 0 %} bg-amber-50 text-amber-800 border-amber-200/80
+                                    {% else %} bg-red-50 text-red-700 border-red-200/80 {% endif %}">
+                                    {{ p.stock }} ud{% if p.stock != 1 %}s{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="px-5 py-10 text-center text-xs text-zinc-400">No hay productos disponibles en el almacén.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if puede_ver_pedidos %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Mis pedidos</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Pedidos asociados a tu cuenta de cliente.</p>
+                </div>
+                <span class="text-xs font-medium text-zinc-500 tabular-nums">{{ total_pedidos }}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-50/70 border-b border-zinc-200/80 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <th class="px-5 py-3">Pedido / Fecha</th>
+                            <th class="px-5 py-3">Estado</th>
+                            <th class="px-5 py-3 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 text-sm">
+                        {% for ped in pedidos_dashboard %}
+                        <tr class="hover:bg-zinc-50/60 transition-colors">
+                            <td class="px-5 py-3 whitespace-nowrap tabular-nums">
+                                <span class="font-medium text-zinc-900">#{{ ped.id }}</span>
+                                <span class="block text-xs text-zinc-400 mt-0.5">{{ ped.fecha|date:"d/m/Y H:i" }}</span>
+                            </td>
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border
+                                    {% if ped.estado == 3 %} bg-emerald-50 text-emerald-700 border-emerald-200/80
+                                    {% elif ped.estado == 2 %} bg-sky-50 text-sky-700 border-sky-200/80
+                                    {% elif ped.estado == 4 %} bg-red-50 text-red-700 border-red-200/80
+                                    {% else %} bg-amber-50 text-amber-800 border-amber-200/80 {% endif %}">
+                                    {% if ped.estado == 1 %}Pendiente
+                                    {% elif ped.estado == 2 %}Procesando
+                                    {% elif ped.estado == 3 %}Completado
+                                    {% elif ped.estado == 4 %}Cancelado
+                                    {% else %}Desconocido{% endif %}
+                                </span>
+                            </td>
+                            <td class="px-5 py-3 text-right font-semibold text-zinc-900 whitespace-nowrap tabular-nums">{{ ped.total }} €</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="px-5 py-10 text-center text-xs text-zinc-400">No tienes pedidos registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {% if puede_ver_pedidos %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Últimos pedidos</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Actividad reciente de pedidos.</p>
+                </div>
+                <a href="{% url 'pedidos_list' %}" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 transition-colors">Ver todos</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-50/70 border-b border-zinc-200/80 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <th class="px-5 py-3">Pedido</th>
+                            <th class="px-5 py-3">Cliente</th>
+                            <th class="px-5 py-3 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 text-sm">
+                        {% for ped in pedidos_dashboard %}
+                        <tr class="hover:bg-zinc-50/60 transition-colors">
+                            <td class="px-5 py-3 font-medium text-zinc-900 whitespace-nowrap tabular-nums">#{{ ped.id }}</td>
+                            <td class="px-5 py-3 text-zinc-700 whitespace-nowrap">{{ ped.cliente.nombre }} {{ ped.cliente.apellidos }}</td>
+                            <td class="px-5 py-3 text-right font-semibold text-zinc-900 whitespace-nowrap tabular-nums">{{ ped.total }} €</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="px-5 py-10 text-center text-xs text-zinc-400">No hay pedidos recientes.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if puede_ver_productos %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Productos del almacén</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Existencias y precios actuales.</p>
+                </div>
+                <a href="{% url 'productos_list' %}" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 transition-colors">Ver todos</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-50/70 border-b border-zinc-200/80 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <th class="px-5 py-3">Producto</th>
+                            <th class="px-5 py-3 text-right">Precio</th>
+                            <th class="px-5 py-3 text-center">Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 text-sm">
+                        {% for p in productos_dashboard %}
+                        <tr class="hover:bg-zinc-50/60 transition-colors">
+                            <td class="px-5 py-3 font-medium text-zinc-900">{{ p.nombre }}</td>
+                            <td class="px-5 py-3 text-right font-semibold text-zinc-900 whitespace-nowrap tabular-nums">{{ p.precio }} €</td>
+                            <td class="px-5 py-3 text-center whitespace-nowrap tabular-nums">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border
+                                    {% if p.stock > 10 %} bg-emerald-50 text-emerald-700 border-emerald-200/80
+                                    {% elif p.stock > 0 %} bg-amber-50 text-amber-800 border-amber-200/80
+                                    {% else %} bg-red-50 text-red-700 border-red-200/80 {% endif %}">
+                                    {{ p.stock }} ud{% if p.stock != 1 %}s{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="px-5 py-10 text-center text-xs text-zinc-400">No hay productos registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
 
 </div>
 {% endblock content %}

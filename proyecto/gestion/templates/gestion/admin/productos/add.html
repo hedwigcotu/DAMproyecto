@@ -2,82 +2,134 @@
 
 {% block title %}{{ accion }} Producto - Proyecto DAM{% endblock %}
 
-{% block header_title %}Gestión de Productos / {{ accion }}{% endblock %}
+{% block header_title %}Almacén y Stock / {{ accion }}{% endblock %}
 
 {% block content %}
-<div class="w-full max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200">
-    <h2 class="text-xl font-bold text-gray-800 mb-6">{{ accion }} Producto</h2>
-    
-    <!-- Alertas con botón de cierre -->
+<div class="w-full max-w-3xl mx-auto space-y-6">
+
+    <!-- Encabezado y enlace de retorno -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <a href="{% url 'productos_list' %}" class="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 transition-colors mb-1.5">
+                <span class="material-symbols-outlined text-[15px]">arrow_back</span>
+                Volver a almacén
+            </a>
+            <h1 class="text-xl font-semibold text-zinc-900 tracking-tight">{{ accion }} producto</h1>
+            <p class="text-sm text-zinc-500 mt-0.5">
+                {% if producto %}Actualiza la ficha, el precio o las unidades disponibles en inventario.{% else %}Registra una nueva referencia en el catálogo y el almacén.{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Alertas -->
     {% if messages %}
-        <div class="mb-6 space-y-2">
+        <div class="space-y-2.5">
             {% for message in messages %}
-                <div class="p-4 rounded-lg text-sm font-medium shadow-sm flex items-center justify-between transition-all duration-300
-                    {% if message.tags == 'error' %} bg-red-50 text-red-700 border border-red-200
-                    {% elif message.tags == 'success' %} bg-green-50 text-green-700 border border-green-200
-                    {% elif message.tags == 'warning' %} bg-yellow-50 text-yellow-700 border border-yellow-200
-                    {% else %} bg-blue-50 text-blue-700 border border-blue-200 {% endif %}"
+                <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border
+                    {% if message.tags == 'error' %} bg-red-50/80 text-red-700 border-red-200/80
+                    {% elif message.tags == 'success' %} bg-emerald-50/80 text-emerald-700 border-emerald-200/80
+                    {% elif message.tags == 'warning' %} bg-amber-50/80 text-amber-800 border-amber-200/80
+                    {% else %} bg-zinc-50 text-zinc-700 border-zinc-200/80 {% endif %}"
                     role="alert">
-                    <span>{{ message }}</span>
-                    <button type="button" onclick="this.parentElement.style.display='none';" class="ml-4 text-lg font-bold leading-none hover:opacity-75 focus:outline-none">
-                        &times;
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-[18px] shrink-0">
+                            {% if message.tags == 'error' %}error
+                            {% elif message.tags == 'success' %}check_circle
+                            {% elif message.tags == 'warning' %}warning
+                            {% else %}info{% endif %}
+                        </span>
+                        <span>{{ message }}</span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.style.display='none';" class="text-current opacity-60 hover:opacity-100 transition-opacity p-0.5">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
             {% endfor %}
         </div>
     {% endif %}
 
-    <!-- IMPORTANTE: Añadido enctype="multipart/form-data" para permitir subir archivos -->
-    <form method="POST" enctype="multipart/form-data" class="space-y-6">
+    <!-- Formulario -->
+    <form method="POST" enctype="multipart/form-data" class="bg-white rounded-xl border border-zinc-200/80 divide-y divide-zinc-100">
         {% csrf_token %}
-        
-        <!-- Nombre -->
-        <div>
-            <label class="block text-gray-700 text-sm font-semibold mb-2">Nombre del Producto</label>
-            <input type="text" name="nombre" value="{{ producto.nombre|default:'' }}" required 
-                placeholder="Ej: Monitor LED 24&quot;"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-        </div>
 
-        <!-- Descripción -->
-        <div>
-            <label class="block text-gray-700 text-sm font-semibold mb-2">Descripción</label>
-            <textarea name="descripcion" rows="4" placeholder="Detalles y características del producto..."
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">{{ producto.descripcion|default:'' }}</textarea>
-        </div>
-
-        <!-- Imagen (Input File) y Precio / Stock -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="md:col-span-1">
-                <label class="block text-gray-700 text-sm font-semibold mb-2">Imagen del Producto</label>
-                <input type="file" name="img" accept="image/*"
-                    class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                {% if producto.img %}
-                    <span class="block text-xs text-gray-500 mt-1">Imagen actual: {{ producto.img }}</span>
-                {% endif %}
+        <!-- Información básica -->
+        <div class="p-6 sm:p-8 space-y-5">
+            <div class="mb-2">
+                <h2 class="text-sm font-semibold text-zinc-900">Datos del artículo</h2>
+                <p class="text-xs text-zinc-500 mt-0.5">Nombre visible y especificaciones del producto.</p>
             </div>
 
             <div>
-                <label class="block text-gray-700 text-sm font-semibold mb-2">Precio (€)</label>
-                <input type="number" step="0.01" name="precio" value="{{ producto.precio|default:'' }}" required 
-                    placeholder="0.00"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                <label class="block text-xs font-medium text-zinc-700 mb-1.5">
+                    Nombre del producto <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="nombre" value="{{ inicial.nombre|default:producto.nombre|default:'' }}" required
+                    placeholder="Ej: Monitor LED 24&quot;"
+                    class="w-full px-3.5 py-2 text-sm bg-white border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">
             </div>
 
             <div>
-                <label class="block text-gray-700 text-sm font-semibold mb-2">Stock</label>
-                <input type="number" name="stock" value="{{ producto.stock|default:0 }}" required 
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                <label class="block text-xs font-medium text-zinc-700 mb-1.5">Descripción</label>
+                <textarea name="descripcion" rows="4"
+                    placeholder="Detalles técnicos, formato o características relevantes..."
+                    class="w-full px-3.5 py-2 text-sm bg-white border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">{{ inicial.descripcion|default:producto.descripcion|default:'' }}</textarea>
             </div>
         </div>
 
-        <!-- Botones de Acción -->
-        <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-            <a href="{% url 'productos_list' %}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold transition">
+        <!-- Inventario y multimedia -->
+        <div class="p-6 sm:p-8 space-y-5">
+            <div class="mb-2">
+                <h2 class="text-sm font-semibold text-zinc-900">Precio, stock e imagen</h2>
+                <p class="text-xs text-zinc-500 mt-0.5">Importe unitario de referencia, existencias y fotografía opcional.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1.5">
+                        Precio (€) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" step="0.01" min="0" name="precio"
+                        value="{{ inicial.precio|default:producto.precio|default:'' }}" required
+                        placeholder="0.00"
+                        class="w-full px-3.5 py-2 text-sm bg-white border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 tabular-nums focus:outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1.5">
+                        Stock inicial <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="stock"
+                        value="{{ inicial.stock|default:producto.stock|default:0 }}" required
+                        class="w-full px-3.5 py-2 text-sm bg-white border border-zinc-200 rounded-lg text-zinc-900 tabular-nums focus:outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1.5">Imagen del producto</label>
+                    <input type="file" name="img" accept="image/*"
+                        class="w-full text-xs text-zinc-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-zinc-200 file:text-xs file:font-medium file:bg-zinc-50 file:text-zinc-700 hover:file:bg-zinc-100 file:transition-colors cursor-pointer">
+                </div>
+            </div>
+
+            {% if producto.img %}
+            <div class="pt-2 flex items-center gap-3 text-xs text-zinc-500">
+                <img src="{{ producto.img.url }}" alt="{{ producto.nombre }}"
+                    class="w-11 h-11 rounded-lg object-cover border border-zinc-200/80 bg-zinc-50 shrink-0">
+                <div class="min-w-0">
+                    <span class="block font-medium text-zinc-700">Imagen actual asignada</span>
+                    <span class="block truncate text-zinc-400">{{ producto.img.name }}</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Acciones -->
+        <div class="px-6 sm:px-8 py-4 bg-zinc-50/70 rounded-b-xl flex items-center justify-end gap-3">
+            <a href="{% url 'productos_list' %}" class="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg transition-colors">
                 Cancelar
             </a>
-            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition shadow-sm">
-                Guardar Producto
+            <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg transition-colors inline-flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">check</span>
+                Guardar producto
             </button>
         </div>
     </form>

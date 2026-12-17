@@ -20,7 +20,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from gestion.views import (
-    login_view, dashboard_view, 
+    login_view, logout_view, dashboard_view, 
     usuarios_list, usuarios_add, usuarios_edit, usuarios_del,
     clientes_add, clientes_edit, clientes_list, clientes_del,
     productos_add, productos_edit, productos_list, productos_del,
@@ -31,6 +31,7 @@ from gestion.views import (
 urlpatterns = [
     #path('admin/', admin.site.urls),
     path('', login_view, name='login'),
+    path('logout/', logout_view, name='logout'),
     path('dashboard/', dashboard_view, name='dashboard'),
     
     # Rutas para la gestión de usuarios

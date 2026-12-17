@@ -2,34 +2,44 @@
 
 {% block title %}Eliminar Pedido - Proyecto DAM{% endblock %}
 
-{% block header_title %}Gestión de Pedidos / Eliminar{% endblock %}
+{% block header_title %}Pedidos / Eliminar{% endblock %}
 
 {% block content %}
-
-<div class="w-full flex justify-center pt-8">
-    
-    <div class="bg-white p-8 rounded-xl shadow-sm w-full max-w-md text-center border border-gray-200">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-100 text-red-600 mb-4">
-            ⚠️
-        </div>
-        <h1 class="text-xl font-bold text-gray-800 mb-2">¿Estás seguro?</h1>
-        <p class="text-gray-600 text-sm mb-6">
-            Vas a eliminar permanentemente el pedido 
-            <strong class="text-gray-800">
-                #{{ pedido.id }} (Cliente: {{ pedido.cliente.nombre }} {{ pedido.cliente.apellidos }})
-            </strong>. 
-            Esta acción borrará también sus detalles asociados y no se puede deshacer.
-        </p>
-        
-        <form method="POST">
-            {% csrf_token %}
-            <div class="flex justify-center space-x-3">
-                <a href="{% url 'pedidos_list' %}" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">Cancelar</a>
-                <button type="submit" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition shadow-sm">Sí, eliminar</button>
+<div class="w-full max-w-md mx-auto pt-8">
+    <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+        <div class="p-6 sm:p-8 text-center">
+            <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-red-50 border border-red-100 text-red-600 mb-4">
+                <span class="material-symbols-outlined text-[22px]">warning</span>
             </div>
+
+            <h1 class="text-lg font-semibold text-zinc-900 tracking-tight mb-2">
+                ¿Eliminar este pedido?
+            </h1>
+            <p class="text-sm text-zinc-500 leading-relaxed">
+                Vas a eliminar permanentemente el pedido
+                <strong class="font-medium text-zinc-900 tabular-nums">
+                    #{{ pedido.id }}
+                </strong>
+                {% if pedido.cliente %}
+                    del cliente
+                    <strong class="font-medium text-zinc-900">
+                        {{ pedido.cliente.nombre|default:"" }} {{ pedido.cliente.apellidos|default:"" }}
+                    </strong>
+                {% endif %}.
+                Esta acción borrará también sus líneas asociadas y no se puede deshacer.
+            </p>
+        </div>
+
+        <form method="POST" class="px-6 py-4 bg-zinc-50/70 border-t border-zinc-100 flex items-center justify-end gap-3">
+            {% csrf_token %}
+            <a href="{% url 'pedidos_list' %}" class="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg transition-colors">
+                Cancelar
+            </a>
+            <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors inline-flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">delete</span>
+                Eliminar
+            </button>
         </form>
     </div>
-
 </div>
-
 {% endblock content %}

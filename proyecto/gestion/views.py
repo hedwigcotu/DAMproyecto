@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, transaction
 from django.contrib.auth.models import User, Permission, Group
 from django.contrib import messages
@@ -9,11 +9,39 @@ from django.conf import settings
 from django.utils import timezone
 from django.db.models import F
 from django.db.models.deletion import ProtectedError, RestrictedError
+from functools import wraps
 import os
 import uuid
 from decimal import Decimal, InvalidOperation
 
 from .models import Cliente, Producto, Pedido, Incidencia, PedidoProducto
+
+
+def requiere_grupos(*grupos_permitidos):
+    """
+    Decorador para restringir el acceso a vistas según el grupo RBAC del usuario.
+    El superusuario (Dirección) siempre tiene acceso total.
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def _wrapped_view(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return redirect('login')
+            
+            # El superusuario o perfil de Dirección tiene acceso global
+            if request.user.is_superuser:
+                return view_func(request, *args, **kwargs)
+            
+            # Comprobación de grupos asignados al usuario
+            user_grupos = set(request.user.groups.values_list('name', flat=True))
+            if any(g in user_grupos for g in grupos_permitidos):
+                return view_func(request, *args, **kwargs)
+            
+            # Redirección segura si intenta forzar la URL sin permisos
+            messages.error(request, "No tienes permisos suficientes para acceder a esta funcionalidad.")
+            return redirect('dashboard')
+        return _wrapped_view
+    return decorator
 
 
 MAPA_ESTADOS = {
@@ -78,7 +106,7 @@ def _extraer_datos_post(post_data):
 
 
 def _render_form_cliente(request, accion, cliente=None, form_data=None):
-    """Renderiza el formulario con valores iniciales resueltos y registros para validación en frontend."""
+    """Renderiza el formulario con valores iniciales resueltos."""
     data = form_data or {}
     user_actual = cliente.user if cliente else None
     campos = (
@@ -102,7 +130,6 @@ def _render_form_cliente(request, accion, cliente=None, form_data=None):
 
 
 def login_view(request):
-
     if request.method == 'POST':
         usuario_form = request.POST.get('username')
         password_form = request.POST.get('password')
@@ -118,44 +145,72 @@ def login_view(request):
             
     return render(request, 'gestion/login.html')
 
-@login_required(login_url='/admin/login/')
+def logout_view(request):
+    logout(request)
+    return redirect('login')
+
+@login_required(login_url='/')
 def dashboard_view(request):
-    
     super_usuario = request.user.is_superuser
-    permisos = request.user.groups
-    permisos = list(request.user.groups.values_list('name', flat=True))
-    
-    if not super_usuario and 'Clientes Finales' in permisos:
-        total_clientes = 1 
-        total_pedidos = Pedido.objects.filter(id_cliente=request.user).count()
-        total_incidencias = Incidencia.objects.filter(id_cliente=request.user).count()
-    else:    
-        total_clientes = Cliente.objects.count()
-        total_productos = Producto.objects.count()
-        total_pedidos = Pedido.objects.count()
-        total_incidencias = Incidencia.objects.count()
-    
+    grupos_usuario = set(request.user.groups.values_list('name', flat=True))
+    permisos = list(grupos_usuario)
+
+    es_admin_global = super_usuario or ('Dirección' in grupos_usuario)
+    es_cliente_final = (not es_admin_global) and ('Clientes Finales' in grupos_usuario)
+
+    puede_ver_clientes = es_admin_global or bool(
+        grupos_usuario & {'Administración', 'Comercial', 'Soporte', 'Clientes Finales'}
+    )
+    puede_ver_productos = es_admin_global or bool(
+        grupos_usuario & {'Almacén', 'Comercial', 'Administración', 'Clientes Finales'}
+    )
+    puede_ver_pedidos = es_admin_global or bool(
+        grupos_usuario & {'Comercial', 'Almacén', 'Soporte', 'Administración', 'Clientes Finales'}
+    )
+
+    if es_cliente_final:
+        total_clientes = Cliente.objects.filter(user=request.user).count() if puede_ver_clientes else 0
+        productos_qs = Producto.objects.order_by('nombre') if puede_ver_productos else Producto.objects.none()
+        pedidos_qs = (
+            Pedido.objects.select_related('cliente')
+            .filter(cliente__user=request.user)
+            .order_by('-id')
+            if puede_ver_pedidos else Pedido.objects.none()
+        )
+    else:
+        total_clientes = Cliente.objects.count() if puede_ver_clientes else 0
+        productos_qs = Producto.objects.order_by('-id') if puede_ver_productos else Producto.objects.none()
+        pedidos_qs = Pedido.objects.select_related('cliente').order_by('-id') if puede_ver_pedidos else Pedido.objects.none()
+
+    total_productos = productos_qs.count() if puede_ver_productos else 0
+    total_pedidos = pedidos_qs.count() if puede_ver_pedidos else 0
+
     return render(request, 'gestion/admin/dashboard.html', {
         'total_clientes': total_clientes,
         'total_productos': total_productos,
         'total_pedidos': total_pedidos,
-        'total_incidencias': total_incidencias,
         'super_usuario': super_usuario,
-        'permisos' : permisos
+        'permisos': permisos,
+        'es_cliente_final': es_cliente_final,
+        'puede_ver_clientes': puede_ver_clientes,
+        'puede_ver_productos': puede_ver_productos,
+        'puede_ver_pedidos': puede_ver_pedidos,
+        'productos_dashboard': productos_qs[:10] if puede_ver_productos else [],
+        'pedidos_dashboard': pedidos_qs[:10] if puede_ver_pedidos else [],
     })
 
-
 @login_required(login_url='/')
+@requiere_grupos('Dirección')
 def usuarios_list(request):
-    
     usuarios = User.objects.all().prefetch_related('groups')
-    
     return render(request, 'gestion/admin/usuarios/list.html', {
         'usuarios': usuarios, 
         'accion': 'Listado'
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Dirección')
 def usuarios_add(request):
     permisos = Permission.objects.all()
     grupos = Group.objects.all() 
@@ -176,13 +231,15 @@ def usuarios_add(request):
             return redirect('usuarios_list')
             
     return render(request, 'gestion/admin/usuarios/add.html', {
-            'accion': 'Crear', 
-            'usuario': None, 
-            'permisos': permisos,
-            'grupos': grupos
-        })
+        'accion': 'Crear', 
+        'usuario': None, 
+        'permisos': permisos,
+        'grupos': grupos
+    })
+
 
 @login_required(login_url='/')
+@requiere_grupos('Dirección')
 def usuarios_edit(request, user_id):
     usuario = get_object_or_404(User, pk=user_id)
     permisos = Permission.objects.all()
@@ -211,22 +268,21 @@ def usuarios_edit(request, user_id):
         'grupos': grupos
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Dirección')
 @transaction.atomic
 def usuarios_del(request, user_id):
     usuario = get_object_or_404(User, pk=user_id)
-    
     if request.method == 'POST':
         try:
             usuario.delete()
             messages.success(request, 'Usuario eliminado correctamente.')
             return redirect('usuarios_list')
-            
         except (RestrictedError, ProtectedError):
             transaction.set_rollback(True)
-            messages.error(request, f"No se puede eliminar al usuario '{usuario.username}' porque tiene pedidos o registros asociados.")
+            messages.error(request, f"No se puede eliminar al usuario '{usuario.username}' porque tiene registros asociados.")
             return redirect('usuarios_list')
-            
         except Exception as e:
             transaction.set_rollback(True)
             messages.error(request, f"Hubo un error al eliminar el usuario: {e}")
@@ -234,7 +290,9 @@ def usuarios_del(request, user_id):
             
     return render(request, 'gestion/admin/usuarios/del.html', {'usuario': usuario})
 
+
 @login_required(login_url='/')
+@requiere_grupos('Administración', 'Comercial', 'Soporte', 'Dirección', 'Clientes Finales')
 def clientes_list(request):
     clientes = Cliente.objects.all()
     return render(request, 'gestion/admin/clientes/list.html', {
@@ -242,7 +300,9 @@ def clientes_list(request):
         'accion': 'Listado'
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Administración', 'Comercial', 'Dirección')
 @transaction.atomic
 def clientes_add(request):
     if request.method == 'POST':
@@ -294,6 +354,7 @@ def clientes_add(request):
 
 
 @login_required(login_url='/')
+@requiere_grupos('Administración', 'Comercial', 'Dirección')
 @transaction.atomic
 def clientes_edit(request, user_id):
     cliente = get_object_or_404(Cliente, pk=user_id)
@@ -343,35 +404,31 @@ def clientes_edit(request, user_id):
 
     return _render_form_cliente(request, 'Editar', cliente=cliente)
 
-        
+
 @login_required(login_url='/')
+@requiere_grupos('Administración', 'Dirección')
 @transaction.atomic
 def clientes_del(request, cliente_id):
     cliente = get_object_or_404(Cliente, pk=cliente_id)
-    
     if request.method == 'POST':
         try:
-            # Intentamos eliminar el cliente
             cliente.delete()
             messages.success(request, 'Cliente eliminado correctamente.')
             return redirect('clientes_list')
-            
         except ProtectedError:
-            # Error de protección por tener pedidos o incidencias asociadas
             transaction.set_rollback(True)
             messages.error(request, f"No se puede eliminar al cliente '{cliente.nombre} {cliente.apellidos}' porque tiene pedidos o incidencias asociadas.")
             return redirect('clientes_list')
-            
         except Exception as e:
             transaction.set_rollback(True)
             messages.error(request, f"Hubo un error al eliminar el cliente: {e}")
             return redirect('clientes_list')
         
-    return render(request, 'gestion/admin/clientes/del.html', {
-        'cliente': cliente
-    })
-    
+    return render(request, 'gestion/admin/clientes/del.html', {'cliente': cliente})
+
+
 @login_required(login_url='/')
+@requiere_grupos('Almacén', 'Comercial', 'Administración', 'Dirección')
 def productos_list(request):
     productos = Producto.objects.all().order_by('-id')
     return render(request, 'gestion/admin/productos/list.html', {
@@ -379,7 +436,9 @@ def productos_list(request):
         'accion': 'Listado'
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Almacén', 'Dirección')
 @transaction.atomic
 def productos_add(request):
     if request.method == 'POST':
@@ -415,11 +474,11 @@ def productos_add(request):
             messages.error(request, f"Error al crear el producto: {e}")
             return render(request, 'gestion/admin/productos/add.html', {'accion': 'Crear'})
 
-    return render(request, 'gestion/admin/productos/add.html', {
-        'accion': 'Crear'
-    })
+    return render(request, 'gestion/admin/productos/add.html', {'accion': 'Crear'})
+
 
 @login_required(login_url='/')
+@requiere_grupos('Almacén', 'Dirección')
 @transaction.atomic
 def productos_edit(request, producto_id):
     producto = get_object_or_404(Producto, pk=producto_id)
@@ -455,16 +514,14 @@ def productos_edit(request, producto_id):
             messages.error(request, f"Error al actualizar el producto: {e}")
             return render(request, 'gestion/admin/productos/add.html', {'accion': 'Editar', 'producto': producto})
 
-    return render(request, 'gestion/admin/productos/add.html', {
-        'accion': 'Editar',
-        'producto': producto
-    })            
-    
+    return render(request, 'gestion/admin/productos/add.html', {'accion': 'Editar', 'producto': producto})
+
+
 @login_required(login_url='/')
+@requiere_grupos('Almacén', 'Dirección')
 @transaction.atomic
 def productos_del(request, producto_id):
     producto = get_object_or_404(Producto, pk=producto_id)
-    
     if request.method == 'POST':
         try:
             producto.delete()
@@ -474,11 +531,11 @@ def productos_del(request, producto_id):
             messages.error(request, f"Hubo un error al eliminar el producto: {e}")
             return redirect('productos_list')
         
-    return render(request, 'gestion/admin/productos/del.html', {
-        'producto': producto
-    })    
-    
+    return render(request, 'gestion/admin/productos/del.html', {'producto': producto})
+
+
 @login_required(login_url='/')
+@requiere_grupos('Comercial', 'Almacén', 'Soporte', 'Administración', 'Clientes Finales', 'Dirección')
 def pedidos_list(request):
     pedidos = Pedido.objects.select_related('cliente').all().order_by('-id')
     return render(request, 'gestion/admin/pedidos/list.html', {
@@ -486,7 +543,9 @@ def pedidos_list(request):
         'accion': 'Listado'
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Comercial', 'Dirección')
 def pedidos_add(request):
     clientes = Cliente.objects.all()
     productos = Producto.objects.all()
@@ -504,13 +563,13 @@ def pedidos_add(request):
             messages.error(request, "Error al crear el pedido. Token de envío no válido.")
             return redirect('pedidos_list')
 
+        # Verificación de idempotencia (Evita duplicidad por parpadeo de cobertura móvil INC-01)
         if Pedido.objects.filter(token=token).exists():
             messages.info(request, "Este pedido ya había sido registrado anteriormente.")
             return redirect('pedidos_list')
 
         try:
             id_cliente = request.POST.get('cliente')
-            estado = int(request.POST.get('estado', '1'))
             cliente = get_object_or_404(Cliente, pk=id_cliente)
 
             productos_ids = request.POST.getlist('productos[]')
@@ -565,7 +624,7 @@ def pedidos_add(request):
                             precio=precio_unit,
                         )
 
-                        # Actualizo el stock del producto
+                        # Actualización de stock en tiempo real
                         Producto.objects.filter(pk=producto.pk).update(
                             stock=F('stock') - cant
                         )
@@ -595,8 +654,10 @@ def pedidos_add(request):
         'clientes': clientes,
         'productos': productos,
     })
-            
+
+
 @login_required(login_url='/')
+@requiere_grupos('Comercial', 'Dirección')
 @transaction.atomic
 def pedidos_edit(request, pedido_id):
     pedido = get_object_or_404(Pedido, pk=pedido_id)
@@ -609,25 +670,23 @@ def pedidos_edit(request, pedido_id):
             estado = request.POST.get('estado')
             cliente = get_object_or_404(Cliente, pk=id_cliente)
 
-            # Actualizamos los datos generales del pedido
             pedido.cliente = cliente
             pedido.estado = estado
             pedido.save()
 
-            # Eliminamos los detalles anteriores para recrearlos con los nuevos cambios
             pedido.detalles.all().delete()
 
             productos_ids = request.POST.getlist('productos[]')
             cantidades = request.POST.getlist('cantidades[]')
             precios_unidad = request.POST.getlist('precios[]')
 
-            total_pedido = 0.00
+            total_pedido = Decimal('0.00')
 
             for prod_id, cantidad, precio_modificado in zip(productos_ids, cantidades, precios_unidad):
                 cant = int(cantidad or 0)
                 if prod_id and cant > 0:
                     producto = Producto.objects.get(pk=prod_id)
-                    precio_unit = float(precio_modificado) if precio_modificado else float(producto.precio)
+                    precio_unit = Decimal(str(precio_modificado)) if precio_modificado else Decimal(str(producto.precio))
                     
                     subtotal = precio_unit * cant
                     total_pedido += subtotal
@@ -647,7 +706,6 @@ def pedidos_edit(request, pedido_id):
 
         except Exception as e:
             transaction.set_rollback(True)
-            
             messages.error(request, f"Error al actualizar el pedido: {e}")
             return render(request, 'gestion/admin/pedidos/add.html', {
                 'accion': 'Editar',
@@ -662,42 +720,40 @@ def pedidos_edit(request, pedido_id):
         'clientes': clientes,
         'productos': productos
     })
-        
+
+
 @login_required(login_url='/')
+@requiere_grupos('Administración', 'Dirección')
 @transaction.atomic
 def pedidos_del(request, pedido_id):
-    
     pedido = get_object_or_404(Pedido, pk=pedido_id)
-    
     if request.method == 'POST':
         try:
             pedido.delete()
-                
             messages.success(request, 'Pedido eliminado correctamente.')
             return redirect('pedidos_list')
-            
         except Exception as e:
             messages.error(request, f"Hubo un error al eliminar el pedido: {e}")
             return redirect('pedidos_list')
         
-    return render(request, 'gestion/admin/pedidos/del.html', {
-        'pedido': pedido
-    })
-    
+    return render(request, 'gestion/admin/pedidos/del.html', {'pedido': pedido})
+
 
 @login_required(login_url='/')
+@requiere_grupos('Soporte', 'Administración', 'Clientes Finales', 'Dirección')
 def incidencias_list(request):
     incidencias = Incidencia.objects.all().order_by('-id')
     return render(request, 'gestion/admin/incidencias/list.html', {
         'incidencias': incidencias
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Soporte', 'Administración', 'Dirección')
 @transaction.atomic
 def incidencias_add(request):
     clientes = Cliente.objects.all()
-    # solo los usuarios que pertenezcan al grupo 'Técnicos'
-    tecnicos = User.objects.filter(groups__name='Técnicos')
+    tecnicos = User.objects.filter(groups__name__in=['Soporte', 'Técnicos'])
 
     if request.method == 'POST':
         try:
@@ -734,12 +790,14 @@ def incidencias_add(request):
         'tecnicos': tecnicos
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Soporte', 'Administración', 'Dirección')
 @transaction.atomic
 def incidencias_edit(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
     clientes = Cliente.objects.all()
-    tecnicos = User.objects.filter(groups__name='tecnicos')
+    tecnicos = User.objects.filter(groups__name__in=['Soporte', 'Técnicos'])
 
     if request.method == 'POST':
         try:
@@ -755,7 +813,6 @@ def incidencias_edit(request, incidencia_id):
             incidencia.estado = estado
             incidencia.solucion = solucion if estado == 3 else None
 
-            # Si pasa a cerrado (3) y no tenía fecha de cierre, se la asignamos
             if estado == 3 and not incidencia.fecha_cierre:
                 incidencia.fecha_cierre = timezone.now()
             elif estado != 3:
@@ -777,10 +834,11 @@ def incidencias_edit(request, incidencia_id):
         'tecnicos': tecnicos
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Soporte', 'Administración', 'Dirección')
 @transaction.atomic
 def incidencias_reabrir(request, incidencia_id):
-    """Crea una nueva incidencia con padre asignado a partir de una cerrada"""
     incidencia_original = get_object_or_404(Incidencia, pk=incidencia_id)
     
     if request.method == 'POST':
@@ -794,28 +852,29 @@ def incidencias_reabrir(request, incidencia_id):
                 cliente=incidencia_original.cliente,
                 tecnico=tecnico_obj,
                 descripcion=descripcion_reapertura,
-                estado=1  # Pendiente
+                estado=1
             )
 
-            messages.success(request, f'Incidencia #{incidencia_original.id} reabierta correctamente (Nueva incidencia generada).')
+            messages.success(request, f'Incidencia #{incidencia_original.id} reabierta correctamente.')
             return redirect('incidencias_list')
 
         except Exception as e:
             transaction.set_rollback(True)
             messages.error(request, f"Error al reabrir la incidencia: {e}")
 
-    tecnicos = User.objects.filter(groups__name='Técnicos')
+    tecnicos = User.objects.filter(groups__name__in=['Soporte', 'Técnicos'])
     
     return render(request, 'gestion/admin/incidencias/reabrir.html', {
         'incidencia': incidencia_original,
         'tecnicos': tecnicos
     })
 
+
 @login_required(login_url='/')
+@requiere_grupos('Soporte', 'Dirección')
 @transaction.atomic
 def incidencias_del(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
-    
     if request.method == 'POST':
         try:
             incidencia.delete()
@@ -826,6 +885,4 @@ def incidencias_del(request, incidencia_id):
             messages.error(request, f"Hubo un error al eliminar la incidencia: {e}")
             return redirect('incidencias_list')
         
-    return render(request, 'gestion/admin/incidencias/del.html', {
-        'incidencia': incidencia
-    })
+    return render(request, 'gestion/admin/incidencias/del.html', {'incidencia': incidencia})
