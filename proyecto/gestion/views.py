@@ -27,6 +27,80 @@ MAPA_ESTADOS = {
     'Cancelado': 4, 
 }
 
+def _validar_datos_cliente(username, email, dni, cliente_actual=None):
+    """Comprueba duplicados de username, email y dni excluyendo el registro actual si se edita."""
+    errores = []
+    user_actual = cliente_actual.user if cliente_actual else None
+
+    if username:
+        qs_user = User.objects.filter(username__iexact=username)
+        if user_actual:
+            qs_user = qs_user.exclude(pk=user_actual.pk)
+        if qs_user.exists():
+            errores.append(f"El nombre de usuario '{username}' ya está en uso.")
+
+    if email:
+        qs_user_email = User.objects.filter(email__iexact=email)
+        qs_cli_email = Cliente.objects.filter(email__iexact=email)
+        if user_actual:
+            qs_user_email = qs_user_email.exclude(pk=user_actual.pk)
+        if cliente_actual:
+            qs_cli_email = qs_cli_email.exclude(pk=cliente_actual.pk)
+        if qs_user_email.exists() or qs_cli_email.exists():
+            errores.append(f"El correo electrónico '{email}' ya está registrado.")
+
+    if dni:
+        qs_dni = Cliente.objects.filter(dni__iexact=dni)
+        if cliente_actual:
+            qs_dni = qs_dni.exclude(pk=cliente_actual.pk)
+        if qs_dni.exists():
+            errores.append(f"El DNI '{dni}' ya está registrado en otro cliente.")
+
+    return errores
+
+
+def _extraer_datos_post(post_data):
+    """Normaliza y extrae los campos del formulario de cliente."""
+    return {
+        'username': (post_data.get('username') or '').strip(),
+        'password': post_data.get('password') or '',
+        'email': (post_data.get('email') or '').strip().lower(),
+        'dni': (post_data.get('dni') or '').strip().upper(),
+        'nombre': (post_data.get('nombre') or '').strip(),
+        'apellidos': (post_data.get('apellidos') or '').strip(),
+        'razon_social': (post_data.get('razon_social') or '').strip(),
+        'direccion': (post_data.get('direccion') or '').strip(),
+        'cp': (post_data.get('cp') or '').strip(),
+        'localidad': (post_data.get('localidad') or '').strip(),
+        'provincia': (post_data.get('provincia') or '').strip(),
+        'pais': (post_data.get('pais') or '').strip(),
+    }
+
+
+def _render_form_cliente(request, accion, cliente=None, form_data=None):
+    """Renderiza el formulario con valores iniciales resueltos y registros para validación en frontend."""
+    data = form_data or {}
+    user_actual = cliente.user if cliente else None
+    campos = (
+        'nombre', 'apellidos', 'dni', 'razon_social',
+        'email', 'direccion', 'cp', 'localidad', 'provincia', 'pais',
+    )
+
+    inicial = {
+        campo: data.get(campo) or (getattr(cliente, campo, '') or '') if cliente else (data.get(campo) or '')
+        for campo in campos
+    }
+    inicial['username'] = data.get('username') or (user_actual.username if user_actual else '')
+
+    return render(request, 'gestion/admin/clientes/add.html', {
+        'accion': accion,
+        'cliente': cliente,
+        'form_data': data,
+        'inicial': inicial,
+        'clientes_registros': list(Cliente.objects.values('id', 'dni', 'email')),
+    })
+
+
 def login_view(request):
 
     if request.method == 'POST':
@@ -172,123 +246,103 @@ def clientes_list(request):
 @transaction.atomic
 def clientes_add(request):
     if request.method == 'POST':
+        datos = _extraer_datos_post(request.POST)
         try:
-            username = request.POST.get('username')
-            password = request.POST.get('password')
-            email = request.POST.get('email')
-            nombre = request.POST.get('nombre')
-            apellidos = request.POST.get('apellidos')
-        
-            # Compruebo si el usuario ya existe 
-            if User.objects.filter(username=username).exists():
-                messages.error(request, f"El nombre de usuario '{username}' ya está en uso. Por favor, elige otro.")
-                return redirect('clientes_add')
+            errores = _validar_datos_cliente(
+                username=datos['username'],
+                email=datos['email'],
+                dni=datos['dni'],
+            )
+            if errores:
+                for err in errores:
+                    messages.error(request, err)
+                return _render_form_cliente(request, 'Crear', cliente=None, form_data=datos)
 
-            # Compruebo si el email ya existe
-            if User.objects.filter(email=email).exists():
-                messages.error(request, f"El correo electrónico '{email}' ya está registrado.")
-                return redirect('clientes_add')
-        
-            # Creo el usuario en auth_user
             user = User.objects.create_user(
-                username=username,
-                email=email,
-                password=password,
-                first_name=nombre,
-                last_name=apellidos
+                username=datos['username'],
+                email=datos['email'],
+                password=datos['password'],
+                first_name=datos['nombre'],
+                last_name=datos['apellidos'],
             )
 
-            # Añado al grupo de clientes finales
             grupo_clientes, _ = Group.objects.get_or_create(name='Clientes Finales')
             user.groups.add(grupo_clientes)
 
-            # Creo en la tabla clientes
             Cliente.objects.create(
-                user=user, 
-                dni=request.POST.get('dni'),
-                email=email,
-                nombre=nombre,
-                apellidos=apellidos,
-                razon_social=request.POST.get('razon_social'),
-                direccion=request.POST.get('direccion'),
-                cp=request.POST.get('cp'),
-                localidad=request.POST.get('localidad'),
-                provincia=request.POST.get('provincia'),
-                pais=request.POST.get('pais'),
+                user=user,
+                dni=datos['dni'] or None,
+                email=datos['email'],
+                nombre=datos['nombre'],
+                apellidos=datos['apellidos'],
+                razon_social=datos['razon_social'],
+                direccion=datos['direccion'],
+                cp=datos['cp'],
+                localidad=datos['localidad'],
+                provincia=datos['provincia'],
+                pais=datos['pais'],
             )
-            
+
             messages.success(request, 'Cliente y usuario de acceso creados correctamente.')
             return redirect('clientes_list')
-        
+
         except Exception as e:
             messages.error(request, f"Hubo un error y no se pudo guardar el registro: {e}")
-            return redirect('clientes_add')
+            return _render_form_cliente(request, 'Crear', cliente=None, form_data=datos)
 
-    return render(request, 'gestion/admin/clientes/add.html', {
-        'accion': 'Crear',
-        'cliente': None
-    })
-    
+    return _render_form_cliente(request, 'Crear', cliente=None)
+
+
 @login_required(login_url='/')
 @transaction.atomic
 def clientes_edit(request, user_id):
-    
     cliente = get_object_or_404(Cliente, pk=user_id)
-    
-    if request.method == 'POST':
-        try:
-            password = request.POST.get('password')
-            email = request.POST.get('email')
-            username = request.POST.get('username')
-            
-            # Comprobación email
-            if cliente.user:
-                if User.objects.filter(email=email).exclude(pk=cliente.user.pk).exists():
-                    messages.error(request, f"El correo electrónico '{email}' ya está registrado por otro usuario.")
-                    return render(request, 'gestion/admin/clientes/add.html', {'accion': 'Editar', 'cliente': cliente})
 
-            cliente.dni          = request.POST.get('dni')
-            cliente.email        = email
-            cliente.nombre       = request.POST.get('nombre')
-            cliente.apellidos    = request.POST.get('apellidos')
-            cliente.razon_social = request.POST.get('razon_social')
-            cliente.direccion    = request.POST.get('direccion')
-            cliente.cp           = request.POST.get('cp')
-            cliente.localidad    = request.POST.get('localidad')
-            cliente.provincia    = request.POST.get('provincia')
-            cliente.pais         = request.POST.get('pais')
-            
+    if request.method == 'POST':
+        datos = _extraer_datos_post(request.POST)
+        try:
+            errores = _validar_datos_cliente(
+                username=datos['username'],
+                email=datos['email'],
+                dni=datos['dni'],
+                cliente_actual=cliente,
+            )
+            if errores:
+                for err in errores:
+                    messages.error(request, err)
+                return _render_form_cliente(request, 'Editar', cliente=cliente, form_data=datos)
+
+            cliente.dni = datos['dni'] or None
+            cliente.email = datos['email']
+            cliente.nombre = datos['nombre']
+            cliente.apellidos = datos['apellidos']
+            cliente.razon_social = datos['razon_social']
+            cliente.direccion = datos['direccion']
+            cliente.cp = datos['cp']
+            cliente.localidad = datos['localidad']
+            cliente.provincia = datos['provincia']
+            cliente.pais = datos['pais']
             cliente.save()
 
-            
             if cliente.user:
-                
-                if User.objects.filter(username=username).exclude(pk=cliente.user.pk).exists():
-                    messages.error(request, f"El nombre de usuario '{username}' ya está registrado por otro usuario.")
-                    return render(request, 'gestion/admin/clientes/add.html', {'accion': 'Editar', 'cliente': cliente})
-                
                 user = cliente.user
-                user.email = email
-                user.username = username
-                user.first_name = request.POST.get('nombre')
-                user.last_name = request.POST.get('apellidos')
-                                    
-                if password:
-                    user.set_password(password) # Cifrado seguro de la nueva contraseña
-                    
+                user.username = datos['username']
+                user.email = datos['email']
+                user.first_name = datos['nombre']
+                user.last_name = datos['apellidos']
+                if datos['password']:
+                    user.set_password(datos['password'])
                 user.save()
 
             messages.success(request, 'Cliente modificado correctamente.')
-            return render(request, 'gestion/admin/clientes/add.html', {'accion': 'Editar', 'cliente': cliente})
-        
+            return redirect('clientes_edit', user_id=cliente.pk)
+
         except Exception as e:
             messages.error(request, f"Hubo un error y no se pudo guardar el registro: {e}")
-            return render(request, 'gestion/admin/clientes/add.html', {'accion': 'Editar', 'cliente': cliente})
+            return _render_form_cliente(request, 'Editar', cliente=cliente, form_data=datos)
 
-    return render(request, 'gestion/admin/clientes/add.html', {
-        'accion': 'Editar',
-        'cliente': cliente
-    })
+    return _render_form_cliente(request, 'Editar', cliente=cliente)
+
         
 @login_required(login_url='/')
 @transaction.atomic
