@@ -88,11 +88,11 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'salome_dbproyecto',     
-        #'USER': 'salome_damuser',         
-        'USER': 'damuser',         
+        'USER': 'salome_damuser',         
+        #'USER': 'damuser',         
         'PASSWORD': 'dam2026$', 
-        #'HOST': 'mysql-salome.alwaysdata.net',
-        'HOST': 'localhost',
+        'HOST': 'mysql-salome.alwaysdata.net',
+        #'HOST': 'localhost',
         'PORT': '3306',
     }
 }

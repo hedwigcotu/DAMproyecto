@@ -480,40 +480,57 @@ def productos_list(request):
 @requiere_grupos('Almacén', 'Dirección')
 @transaction.atomic
 def productos_add(request):
+    inicial = {
+        'nombre': '',
+        'descripcion': '',
+        'precio': '',
+        'stock': '',
+    }
+
     if request.method == 'POST':
+        nombre = (request.POST.get('nombre') or '').strip()
+        descripcion = (request.POST.get('descripcion') or '').strip()
+        precio = request.POST.get('precio') or ''
+        stock = request.POST.get('stock') or ''
+        inicial = {
+            'nombre': nombre,
+            'descripcion': descripcion,
+            'precio': precio,
+            'stock': stock,
+        }
+
         try:
-            nombre = request.POST.get('nombre')
-            descripcion = request.POST.get('descripcion')
-            precio = request.POST.get('precio')
-            stock = request.POST.get('stock')
-            
-            img_ruta = ""
-            if 'img' in request.FILES:
-                img_file = request.FILES['img']
-                fs = FileSystemStorage(location=os.path.join(settings.MEDIA_ROOT, 'productos'))
-                filename = fs.save(img_file.name, img_file)
-                img_ruta = f"productos/{filename}"
-
-            if Producto.objects.filter(nombre=nombre).exists():
+            if not nombre:
+                messages.error(request, 'El nombre del producto es obligatorio.')
+            elif Producto.objects.filter(nombre=nombre).exists():
                 messages.error(request, f"El producto '{nombre}' ya existe.")
-                return render(request, 'gestion/admin/productos/add.html', {'accion': 'Crear'})
+            else:
+                img_ruta = ''
+                if 'img' in request.FILES:
+                    img_file = request.FILES['img']
+                    fs = FileSystemStorage(location=os.path.join(settings.MEDIA_ROOT, 'productos'))
+                    filename = fs.save(img_file.name, img_file)
+                    img_ruta = f"productos/{filename}"
 
-            Producto.objects.create(
-                nombre=nombre,
-                descripcion=descripcion,
-                img=img_ruta,
-                precio=precio,
-                stock=stock
-            )
+                Producto.objects.create(
+                    nombre=nombre,
+                    descripcion=descripcion,
+                    img=img_ruta,
+                    precio=precio,
+                    stock=stock,
+                )
 
-            messages.success(request, 'Producto creado correctamente.')
-            return redirect('productos_list')
+                messages.success(request, 'Producto creado correctamente.')
+                return redirect('productos_list')
 
         except Exception as e:
             messages.error(request, f"Error al crear el producto: {e}")
-            return render(request, 'gestion/admin/productos/add.html', {'accion': 'Crear'})
 
-    return render(request, 'gestion/admin/productos/add.html', {'accion': 'Crear'})
+    return render(request, 'gestion/admin/productos/add.html', {
+        'accion': 'Crear',
+        'producto': None,
+        'inicial': inicial,
+    })
 
 
 @login_required(login_url='/')

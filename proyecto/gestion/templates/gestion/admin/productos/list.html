@@ -64,8 +64,13 @@
                     <tr class="hover:bg-zinc-50/60 transition-colors">
                         <td class="px-5 py-3.5 whitespace-nowrap">
                             {% if p.img %}
-                                <img src="{{ MEDIA_URL }}{{ p.img }}" alt="{{ p.nombre }}"
-                                    class="h-10 w-10 object-cover rounded-lg border border-zinc-200/80 bg-zinc-50">
+                                <button type="button"
+                                    onclick="abrirModalImagen('{% if p.img.url %}{{ p.img.url|escapejs }}{% else %}{{ MEDIA_URL }}{{ p.img|escapejs }}{% endif %}', '{{ p.nombre|escapejs }}')"
+                                    title="Ver imagen"
+                                    class="block rounded-lg overflow-hidden border border-zinc-200/80 bg-zinc-50 hover:ring-2 hover:ring-zinc-900/15 transition cursor-zoom-in">
+                                    <img src="{% if p.img.url %}{{ p.img.url }}{% else %}{{ MEDIA_URL }}{{ p.img }}{% endif %}" alt="{{ p.nombre }}"
+                                        class="h-10 w-10 object-cover">
+                                </button>
                             {% else %}
                                 <div class="h-10 w-10 bg-zinc-50 rounded-lg border border-zinc-200/80 flex items-center justify-center text-zinc-400" title="Sin imagen">
                                     <span class="material-symbols-outlined text-[18px]">image</span>
@@ -118,4 +123,50 @@
     </div>
 
 </div>
+
+<!-- Modal pequeño de vista previa -->
+<div id="modal-imagen-producto"
+    onclick="if (event.target === this) cerrarModalImagen();"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/60 backdrop-blur-[2px] p-4">
+    <div class="w-full max-w-md bg-white rounded-xl border border-zinc-200/90 overflow-hidden shadow-lg">
+        <div class="px-4 py-3 border-b border-zinc-100 flex items-center justify-between gap-3">
+            <h2 id="modal-imagen-titulo" class="text-sm font-semibold text-zinc-900 truncate"></h2>
+            <button type="button" onclick="cerrarModalImagen()" aria-label="Cerrar"
+                class="p-1 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="p-4 bg-zinc-50/70 flex items-center justify-center">
+            <img id="modal-imagen-img" src="" alt="" class="max-h-[60vh] w-auto rounded-lg object-contain border border-zinc-200/70 bg-white">
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModalImagen(src, titulo) {
+        const modal = document.getElementById('modal-imagen-producto');
+        const img = document.getElementById('modal-imagen-img');
+        const title = document.getElementById('modal-imagen-titulo');
+        img.src = src;
+        img.alt = titulo;
+        title.textContent = titulo;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function cerrarModalImagen() {
+        const modal = document.getElementById('modal-imagen-producto');
+        const img = document.getElementById('modal-imagen-img');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        img.src = '';
+    }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            cerrarModalImagen();
+        }
+    });
+</script>
 {% endblock content %}
+

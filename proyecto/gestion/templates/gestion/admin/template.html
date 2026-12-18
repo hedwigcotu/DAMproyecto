@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -5,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Proyecto DAM{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,86 +41,75 @@
 <body class="bg-[#F6F6F4] text-zinc-900 font-sans antialiased">
     <div class="flex h-screen overflow-hidden">
 
-        <!-- Fondo oscuro menú móvil -->
-        <div id="mobile-overlay" onclick="toggleMenu()" class="fixed inset-0 bg-zinc-900/40 backdrop-blur-[1px] z-20 hidden md:hidden"></div>
+        <!-- App Vue exclusiva del layout/sidebar (evita colisiones con #app o formularios en content) -->
+        <div id="layout-shell" class="flex shrink-0">
+            <!-- Fondo oscuro menú móvil -->
+            <div v-if="mobileOpen" @click="mobileOpen = false"
+                 class="fixed inset-0 bg-zinc-900/40 backdrop-blur-[1px] z-20 md:hidden"></div>
 
-        <!-- Menú lateral -->
-        <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-60 bg-[#FFFFFF] border-r border-zinc-200/80 flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out">
-            <div>
-                <!-- Marca -->
-                <div class="h-16 px-5 flex items-center justify-between border-b border-zinc-100">
-                    <a href="/dashboard/" class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm tracking-tight">
-                            PD
-                        </div>
-                        <div class="leading-tight">
-                            <span class="block text-sm font-semibold text-zinc-900 tracking-tight">Proyecto DAM</span>
-                            <span class="block text-[11px] text-zinc-400">Panel interno</span>
-                        </div>
-                    </a>
-                    <button type="button" onclick="toggleMenu()" class="md:hidden text-zinc-400 hover:text-zinc-700">
-                        <span class="material-symbols-outlined">close</span>
-                    </button>
+            <!-- Menú lateral -->
+            <aside :class="mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+                   class="fixed md:static inset-y-0 left-0 z-30 w-64 h-screen bg-white border-r border-zinc-200/80 flex flex-col justify-between transition-transform duration-200 ease-out">
+                <div class="overflow-y-auto">
+                    <!-- Marca -->
+                    <div class="h-16 px-5 flex items-center justify-between border-b border-zinc-100 sticky top-0 bg-white z-10">
+                        <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm tracking-tight">
+                                PD
+                            </div>
+                            <div class="leading-tight">
+                                <span class="block text-sm font-semibold text-zinc-900 tracking-tight">Proyecto DAM</span>
+                                <span class="block text-[11px] text-zinc-400">Panel de Control</span>
+                            </div>
+                        </a>
+                        <button type="button" @click="mobileOpen = false" class="md:hidden text-zinc-400 hover:text-zinc-700">
+                            <span class="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+
+                    <!-- Navegación -->
+                    <nav class="mt-5 px-3 pb-6 space-y-1">
+                        <p class="px-3 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Principal</p>
+
+                        {% if request.user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}"
+                           :class='isExact("{% url "dashboard" %}") ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"'
+                           class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[19px]">grid_view</span>
+                            <span>Dashboard</span>
+                        </a>
+                        {% endif %}
+
+                        <template v-for="mod in visibleMenus" :key="mod.key">
+                            <div class="pt-0.5">
+                                <button type="button" @click="toggle(mod.key)"
+                                        :class="isModuleActive(mod) ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
+                                        class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors">
+                                    <span class="flex items-center gap-3">
+                                        <span class="material-symbols-outlined text-[19px]">{% verbatim %}{{ mod.icon }}{% endverbatim %}</span>
+                                        <span>{% verbatim %}{{ mod.label }}{% endverbatim %}</span>
+                                    </span>
+                                    <span :class="openMenus[mod.key] ? 'rotate-180' : ''"
+                                          class="material-symbols-outlined text-[18px] text-zinc-400 transition-transform duration-200">
+                                        expand_more
+                                    </span>
+                                </button>
+
+                                <div v-show="openMenus[mod.key]" class="mt-1 ml-4 pl-3 border-l border-zinc-200/80 space-y-0.5">
+                                    <a v-for="item in mod.items" :key="item.href" :href="item.href"
+                                       :class="isSubItemActive(item, mod) ? 'bg-zinc-900 text-white font-medium' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
+                                       class="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] transition-colors">
+                                        {% verbatim %}{{ item.label }}{% endverbatim %}
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
+                    </nav>
                 </div>
 
-                <!-- Navegación -->
-                <nav class="mt-5 px-3 space-y-1">
-                    <p class="px-3 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Principal</p>
-
-                    {% if request.user.is_authenticated %}
-                    <a href="/dashboard/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
-                        {% if request.path == '/dashboard/' %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
-                        <span class="material-symbols-outlined text-[19px]">grid_view</span>
-                        <span>Resumen</span>
-                    </a>
-                    {% endif %}
-
-                    {% if super_usuario or 'Dirección' in permisos %}
-                    <a href="/usuarios/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
-                        {% if '/usuarios/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
-                        <span class="material-symbols-outlined text-[19px]">manage_accounts</span>
-                        <span>Usuarios</span>
-                    </a>
-                    {% endif %}
-
-                    {% if super_usuario or 'Administración' in permisos or 'Comercial' in permisos or 'Soporte' in permisos or 'Clientes Finales' in permisos %}
-                    <a href="/clientes/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
-                        {% if '/clientes/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
-                        <span class="material-symbols-outlined text-[19px]">group</span>
-                        <span>Clientes</span>
-                    </a>
-                    {% endif %}
-
-                    {% if super_usuario or 'Comercial' in permisos or 'Almacén' in permisos or 'Soporte' in permisos or 'Administración' in permisos or 'Clientes Finales' in permisos %}
-                    <a href="/pedidos/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
-                        {% if '/pedidos/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
-                        <span class="material-symbols-outlined text-[19px]">receipt_long</span>
-                        <span>Pedidos</span>
-                    </a>
-                    {% endif %}
-
-                    {% if super_usuario or 'Almacén' in permisos or 'Comercial' in permisos or 'Administración' in permisos %}
-                    <a href="/productos/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
-                        {% if '/productos/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
-                        <span class="material-symbols-outlined text-[19px]">inventory_2</span>
-                        <span>Almacén y Stock</span>
-                    </a>
-                    {% endif %}
-
-                    <!-- Incidencias (desactivado)
-                    <a href="/incidencias/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors
-                        {% if '/incidencias/' in request.path %} bg-zinc-900 text-white shadow-sm {% else %} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 {% endif %}">
-                        <span class="material-symbols-outlined text-[19px]">support_agent</span>
-                        <span>Incidencias</span>
-                    </a>
-                    -->
-                </nav>
-            </div>
-
-            <!-- Usuario y cierre de sesión -->
-            <div class="p-3 border-t border-zinc-100">
-                <div class="flex items-center justify-between gap-2 px-2 py-2 rounded-lg">
-                    <div class="flex items-center gap-2.5 min-w-0">
+                <!-- Usuario y cierre de sesión -->
+                <div class="p-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0 px-2 py-1">
                         <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-semibold uppercase shrink-0">
                             {{ request.user.username|slice:":2" }}
                         </div>
@@ -131,14 +122,15 @@
                         <span class="material-symbols-outlined text-[19px]">logout</span>
                     </a>
                 </div>
-            </div>
-        </aside>
+            </aside>
+        </div>
 
         <!-- Contenido principal -->
         <div class="flex-1 flex flex-col overflow-hidden">
             <header class="bg-white/80 backdrop-blur-md border-b border-zinc-200/80 h-16 flex items-center justify-between px-4 sm:px-6 z-10">
                 <div class="flex items-center gap-3">
-                    <button type="button" onclick="toggleMenu()" class="md:hidden p-1.5 text-zinc-600 hover:bg-zinc-100 rounded-lg">
+                    <button type="button" onclick="window.dispatchEvent(new CustomEvent('toggle-mobile-menu'))"
+                            class="md:hidden p-1.5 text-zinc-600 hover:bg-zinc-100 rounded-lg">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h2 class="text-[15px] font-semibold text-zinc-800 tracking-tight">
@@ -146,7 +138,6 @@
                     </h2>
                 </div>
 
-                <!-- Espacio derecho opcional para acciones rápidas -->
                 <div class="flex items-center gap-2">
                     {% block header_actions %}{% endblock %}
                 </div>
@@ -154,22 +145,131 @@
 
             <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
                 <div class="max-w-7xl mx-auto">
-                    {% block content %}
-                    <!-- Contenido de cada página -->
-                    {% endblock %}
+                    {% block content %}{% endblock %}
                 </div>
             </main>
         </div>
-
     </div>
 
+    <script id="user-perms" type="application/json">
+    [
+        {% for p in permisos %}
+            "{{ p|escapejs }}"{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]
+    </script>
     <script>
-        function toggleMenu() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('mobile-overlay');
-            sidebar.classList.toggle('-translate-x-full');
-            overlay.classList.toggle('hidden');
-        }
+        (function () {
+            const { createApp, reactive, computed, ref, onMounted, onBeforeUnmount } = Vue;
+
+            const app = createApp({
+                setup() {
+                    const mobileOpen = ref(false);
+                    const path = window.location.pathname;
+                    const isSuper = {{ super_usuario|yesno:"true,false" }} || {{ request.user.is_superuser|yesno:"true,false" }};
+
+                    let perms = [];
+                    try {
+                        const raw = document.getElementById('user-perms')?.textContent || '[]';
+                        const parsed = JSON.parse(raw);
+                        perms = Array.isArray(parsed) ? parsed : [];
+                    } catch (err) {
+                        console.warn('Error leyendo permisos:', err);
+                        perms = [];
+                    }
+
+                    const hasGroup = (groups) => isSuper || groups.some((g) => perms.includes(g));
+
+                    const menus = [
+                        {
+                            key: 'usuarios',
+                            label: 'Usuarios',
+                            icon: 'manage_accounts',
+                            prefixes: ['/usuarios/', '/usuario/'],
+                            visible: hasGroup(['Dirección']),
+                            items: [
+                                { label: 'Listado', href: '{% url "usuarios_list" %}', isList: true },
+                                { label: 'Nuevo usuario', href: '{% url "usuarios_add" %}', isList: false },
+                            ],
+                        },
+                        {
+                            key: 'clientes',
+                            label: 'Clientes',
+                            icon: 'group',
+                            prefixes: ['/clientes/', '/cliente/'],
+                            visible: hasGroup(['Administración', 'Comercial', 'Soporte', 'Clientes Finales']),
+                            items: [
+                                { label: 'Listado', href: '{% url "clientes_list" %}', isList: true },
+                                { label: 'Nuevo cliente', href: '{% url "clientes_add" %}', isList: false },
+                            ],
+                        },
+                        {
+                            key: 'pedidos',
+                            label: 'Pedidos',
+                            icon: 'receipt_long',
+                            prefixes: ['/pedidos/', '/pedido/'],
+                            visible: hasGroup(['Comercial', 'Almacén', 'Soporte', 'Administración', 'Clientes Finales']),
+                            items: [
+                                { label: 'Listado', href: '{% url "pedidos_list" %}', isList: true },
+                                ...(hasGroup(['Comercial', 'Almacén', 'Soporte', 'Administración'])
+                                    ? [{ label: 'Nuevo pedido', href: '{% url "pedidos_add" %}', isList: false }]
+                                    : []),
+                            ],
+                        },
+                        {
+                            key: 'productos',
+                            label: 'Almacén y Stock',
+                            icon: 'inventory_2',
+                            prefixes: ['/productos/', '/producto/'],
+                            visible: hasGroup(['Almacén', 'Comercial', 'Administración']),
+                            items: [
+                                { label: 'Listado', href: '{% url "productos_list" %}', isList: true },
+                                { label: 'Nuevo producto', href: '{% url "productos_add" %}', isList: false },
+                            ],
+                        },
+                    ];
+
+                    const visibleMenus = computed(() => menus.filter((m) => m.visible));
+                    const openMenus = reactive({});
+
+                    const isModuleActive = (mod) => mod.prefixes.some((p) => path.includes(p));
+                    const isExact = (href) => path === href;
+                    const isSubItemActive = (item, mod) => {
+                        if (path === item.href) return true;
+                        if (!item.isList) return false;
+                        return isModuleActive(mod) && (
+                            path.includes('/editar/') ||
+                            path.includes('/borrar/') ||
+                            path.includes('/reabrir/')
+                        );
+                    };
+                    const toggle = (key) => {
+                        openMenus[key] = !openMenus[key];
+                    };
+
+                    // Inicialización síncrona para evitar parpadeo o submenús cerrados al entrar
+                    menus.forEach((m) => {
+                        openMenus[m.key] = isModuleActive(m);
+                    });
+
+                    const onToggleMobile = () => {
+                        mobileOpen.value = !mobileOpen.value;
+                    };
+
+                    onMounted(() => {
+                        window.addEventListener('toggle-mobile-menu', onToggleMobile);
+                    });
+
+                    onBeforeUnmount(() => {
+                        window.removeEventListener('toggle-mobile-menu', onToggleMobile);
+                    });
+
+                    return { mobileOpen, visibleMenus, openMenus, isModuleActive, isExact, isSubItemActive, toggle };
+                },
+            });
+
+            app.mount('#layout-shell');
+        })();
     </script>
 </body>
 </html>

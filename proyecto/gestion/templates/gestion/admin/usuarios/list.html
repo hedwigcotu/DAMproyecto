@@ -61,6 +61,7 @@
                 </thead>
                 <tbody class="divide-y divide-zinc-100 text-sm">
                     {% for u in usuarios %}
+                    {% with grupos_u=u.groups.all %}
                     <tr class="hover:bg-zinc-50/60 transition-colors">
                         <td class="px-5 py-3.5 font-medium text-zinc-900 whitespace-nowrap">
                             {{ u.username }}
@@ -69,9 +70,9 @@
                             {{ u.email|default:"Sin correo" }}
                         </td>
                         <td class="px-5 py-3.5 whitespace-nowrap">
-                            {% if u.groups.all %}
+                            {% if grupos_u %}
                                 <div class="flex flex-wrap gap-1.5">
-                                    {% for g in u.groups.all %}
+                                    {% for g in grupos_u %}
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/70 text-xs font-medium">
                                             {{ g.name }}
                                         </span>
@@ -96,12 +97,19 @@
                                 <a href="{% url 'usuarios_edit' u.id %}" title="Editar usuario" class="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors">
                                     <span class="material-symbols-outlined text-[18px]">edit</span>
                                 </a>
-                                <a href="{% url 'usuarios_del' u.id %}" title="Eliminar usuario" class="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                                    <span class="material-symbols-outlined text-[18px]">delete</span>
-                                </a>
+                                {% if u.pk != request.user.pk %}
+                                    <a href="{% url 'usuarios_del' u.id %}" title="Eliminar usuario" class="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                                    </a>
+                                {% else %}
+                                    <span title="No puedes eliminar tu propio usuario" class="p-1.5 text-zinc-200 cursor-not-allowed rounded-lg">
+                                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                                    </span>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
+                    {% endwith %}
                     {% empty %}
                     <tr>
                         <td colspan="5" class="px-5 py-12 text-center">
@@ -118,3 +126,4 @@
 
 </div>
 {% endblock content %}
+
