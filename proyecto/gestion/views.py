@@ -213,15 +213,25 @@ def usuarios_list(request):
 @requiere_grupos('Dirección')
 def usuarios_add(request):
     permisos = Permission.objects.all()
-    grupos = Group.objects.all() 
+    grupos = Group.objects.all()
+    grupo_clientes = Group.objects.filter(name='Clientes Finales').first()
+    inicial = {'username': '', 'email': ''}
+    grupos_seleccionados = set()
+
     if request.method == 'POST':
-        username = request.POST.get('username')
-        email = request.POST.get('email')
+        username = (request.POST.get('username') or '').strip()
+        email = (request.POST.get('email') or '').strip()
         password = request.POST.get('password')
         permisos_seleccionados = request.POST.getlist('permissions')
-        grupos_seleccionados = request.POST.getlist('groups')
-        
-        if User.objects.filter(username=username).exists():
+        grupos_seleccionados = {str(gid) for gid in request.POST.getlist('groups')}
+        inicial = {'username': username, 'email': email}
+
+        if grupo_clientes:
+            grupos_seleccionados.discard(str(grupo_clientes.id))
+
+        if not username:
+            messages.error(request, 'El nombre de usuario es obligatorio.')
+        elif User.objects.filter(username=username).exists():
             messages.error(request, 'El nombre de usuario ya existe.')
         else:
             usuario = User.objects.create_user(username=username, email=email, password=password)
@@ -229,13 +239,17 @@ def usuarios_add(request):
             usuario.groups.set(grupos_seleccionados)
             messages.success(request, 'Usuario creado correctamente.')
             return redirect('usuarios_list')
-            
+
     return render(request, 'gestion/admin/usuarios/add.html', {
-        'accion': 'Crear', 
-        'usuario': None, 
+        'accion': 'Crear',
+        'usuario': None,
+        'inicial': inicial,
         'permisos': permisos,
-        'grupos': grupos
+        'grupos': grupos,
+        'es_cliente_final': False,
+        'grupos_seleccionados': grupos_seleccionados,
     })
+
 
 
 @login_required(login_url='/')
@@ -244,28 +258,53 @@ def usuarios_edit(request, user_id):
     usuario = get_object_or_404(User, pk=user_id)
     permisos = Permission.objects.all()
     grupos = Group.objects.all()
+    grupo_clientes = Group.objects.filter(name='Clientes Finales').first()
+    es_cliente_final = usuario.groups.filter(name='Clientes Finales').exists()
+    inicial = {
+        'username': usuario.username,
+        'email': usuario.email,
+    }
+
     if request.method == 'POST':
-        usuario.username = request.POST.get('username')
-        usuario.email = request.POST.get('email')
+        username = (request.POST.get('username') or '').strip()
+        email = (request.POST.get('email') or '').strip()
         password = request.POST.get('password')
         permisos_seleccionados = request.POST.getlist('permissions')
-        grupos_seleccionados = request.POST.getlist('groups')
-        
-        if password:
-            usuario.set_password(password)
-        usuario.save()
-        
-        usuario.user_permissions.set(permisos_seleccionados)
-        usuario.groups.set(grupos_seleccionados)
-        
-        messages.success(request, 'Usuario actualizado correctamente.')
-        return redirect('usuarios_list')
-        
+        inicial = {'username': username, 'email': email}
+
+        if not username:
+            messages.error(request, 'El nombre de usuario es obligatorio.')
+        elif User.objects.filter(username=username).exclude(pk=usuario.pk).exists():
+            messages.error(request, 'Ese nombre de usuario ya está en uso.')
+        else:
+            usuario.username = username
+            usuario.email = email
+            if password:
+                usuario.set_password(password)
+            usuario.save()
+
+            usuario.user_permissions.set(permisos_seleccionados)
+
+            if es_cliente_final:
+                grupos_finales = list(usuario.groups.values_list('id', flat=True))
+            else:
+                grupos_post = {str(gid) for gid in request.POST.getlist('groups')}
+                if grupo_clientes:
+                    grupos_post.discard(str(grupo_clientes.id))
+                grupos_finales = list(grupos_post)
+
+            usuario.groups.set(grupos_finales)
+
+            messages.success(request, 'Usuario actualizado correctamente.')
+            return redirect('usuarios_list')
+
     return render(request, 'gestion/admin/usuarios/add.html', {
-        'accion': 'Editar', 
-        'usuario': usuario, 
+        'accion': 'Editar',
+        'usuario': usuario,
+        'inicial': inicial,
         'permisos': permisos,
-        'grupos': grupos
+        'grupos': grupos,
+        'es_cliente_final': es_cliente_final,
     })
 
 
