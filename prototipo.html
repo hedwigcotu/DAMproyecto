@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipo Navegable — Proyecto DAM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20; }
+  </style>
+</head>
+<body class="bg-[#F6F6F4] text-zinc-900 antialiased">
+  <div id="app">
+
+    <!-- Login -->
+    <div v-if="!loggedIn" class="min-h-screen flex flex-col items-center justify-center px-4">
+      <div class="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm mb-3">PD</div>
+      <h1 class="text-xl font-semibold text-zinc-900">Iniciar sesión</h1>
+      <p class="text-sm text-zinc-500 mt-1 mb-6">Accede al panel de Proyecto DAM</p>
+
+      <form @submit.prevent="loginDemo" class="w-full max-w-sm bg-white rounded-xl border border-zinc-200/80 p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-zinc-700 mb-1.5">Usuario</label>
+          <input v-model="loginUser" type="text" placeholder="Introduce tu usuario"
+                 class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-zinc-700 mb-1.5">Contraseña</label>
+          <input v-model="loginPass" type="password" placeholder="••••••••"
+                 class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10" />
+        </div>
+        <button type="submit" class="w-full bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg py-2.5 text-sm font-medium inline-flex items-center justify-center gap-1.5">
+          <span>Entrar</span>
+          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Shell principal -->
+    <div v-else class="flex h-screen overflow-hidden">
+
+      <!-- Overlay móvil -->
+      <div v-if="mobileOpen" @click="mobileOpen = false" class="fixed inset-0 bg-zinc-900/40 z-20 md:hidden"></div>
+
+      <!-- Sidebar -->
+      <aside :class="mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+             class="fixed md:static inset-y-0 left-0 z-30 w-64 bg-white border-r border-zinc-200/80 flex flex-col justify-between transition-transform duration-200 shrink-0">
+        <div class="overflow-y-auto">
+          <div class="h-16 px-5 flex items-center justify-between border-b border-zinc-100 sticky top-0 bg-white z-10">
+            <button type="button" @click="navigate('/dashboard/')" class="flex items-center gap-2.5 text-left">
+              <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm">PD</div>
+              <div class="leading-tight">
+                <span class="block text-sm font-semibold text-zinc-900">Proyecto DAM</span>
+                <span class="block text-[11px] text-zinc-400">Panel de Control</span>
+              </div>
+            </button>
+            <button type="button" @click="mobileOpen = false" class="md:hidden text-zinc-400 hover:text-zinc-700">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <nav class="mt-5 px-3 pb-6 space-y-1">
+            <p class="px-3 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Principal</p>
+
+            <button type="button" @click="navigate('/dashboard/')"
+                    :class="currentPath === '/dashboard/' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
+                    class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors">
+              <span class="material-symbols-outlined text-[19px]">grid_view</span>
+              <span>Dashboard</span>
+            </button>
+
+            <template v-for="mod in visibleMenus" :key="mod.key">
+              <div class="pt-0.5">
+                <button type="button" @click="toggle(mod.key)"
+                        :class="isModuleActive(mod) ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors">
+                  <span class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-[19px]">{{ mod.icon }}</span>
+                    <span>{{ mod.label }}</span>
+                  </span>
+                  <span :class="openMenus[mod.key] ? 'rotate-180' : ''"
+                        class="material-symbols-outlined text-[18px] text-zinc-400 transition-transform duration-200">
+                    expand_more
+                  </span>
+                </button>
+
+                <div v-show="openMenus[mod.key]" class="mt-1 ml-4 pl-3 border-l border-zinc-200/80 space-y-0.5">
+                  <button type="button" v-for="item in mod.items" :key="item.path" @click="navigate(item.path)"
+                          :class="isSubItemActive(item, mod) ? 'bg-zinc-900 text-white font-medium' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
+                          class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] transition-colors text-left">
+                    {{ item.label }}
+                  </button>
+                </div>
+              </div>
+            </template>
+          </nav>
+        </div>
+
+        <!-- Usuario + Simulador de rol -->
+        <div class="p-3 border-t border-zinc-100 space-y-2.5 bg-white">
+          <div class="px-1">
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Simular rol activo</label>
+            <select v-model="role" @change="onRoleChange"
+                    class="w-full text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-zinc-50 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/10">
+              <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between px-1 pt-1 border-t border-zinc-100">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 flex items-center justify-center text-xs font-semibold shrink-0">
+                {{ roleInitials }}
+              </div>
+              <div class="leading-tight min-w-0">
+                <p class="text-xs font-medium text-zinc-800 truncate">{{ currentUserLabel }}</p>
+                <p class="text-[11px] text-zinc-400 truncate">Sesión activa</p>
+              </div>
+            </div>
+            <button type="button" @click="loggedIn = false" title="Cerrar sesión"
+                    class="p-1.5 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">logout</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Área principal -->
+      <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+        <header class="bg-white/90 backdrop-blur-md border-b border-zinc-200/80 h-16 flex items-center justify-between px-4 sm:px-6 shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" @click="mobileOpen = true" class="md:hidden p-1.5 text-zinc-600 hover:bg-zinc-100 rounded-lg">
+              <span class="material-symbols-outlined">menu</span>
+            </button>
+            <h1 class="text-[15px] font-semibold text-zinc-800 truncate">{{ headerTitle }}</h1>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/70 shrink-0">
+            {{ role }}
+          </span>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div class="max-w-6xl mx-auto space-y-6">
+
+            <!-- Alerta -->
+            <div v-if="flash" class="px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border bg-emerald-50/80 text-emerald-700 border-emerald-200/80">
+              <span>{{ flash }}</span>
+              <button type="button" @click="flash = ''" class="opacity-60 hover:opacity-100">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            <!-- DASHBOARD -->
+            <template v-if="currentPath === '/dashboard/'">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">Resumen general</h2>
+                  <p class="text-sm text-zinc-500">Indicadores y actividad visible según tu departamento o rol asignado.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button v-for="pill in ['Superusuario', 'Almacén', 'Clientes Finales', 'Administración']" :key="pill"
+                          type="button" @click="role = pill; onRoleChange()"
+                          :class="role === pill ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'"
+                          class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors">
+                    {{ pill }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div v-if="canSeeClientes" class="bg-white p-5 rounded-xl border border-zinc-200/80 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs text-zinc-500">Clientes</p>
+                    <p class="text-2xl font-semibold text-zinc-900 mt-1 tabular-nums">{{ clients.length + 58 }}</p>
+                  </div>
+                  <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/70 flex items-center justify-center text-zinc-600">
+                    <span class="material-symbols-outlined text-[20px]">group</span>
+                  </div>
+                </div>
+
+                <div v-if="canSeeProductos" class="bg-white p-5 rounded-xl border border-zinc-200/80 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs text-zinc-500">Productos en almacén</p>
+                    <p class="text-2xl font-semibold text-zinc-900 mt-1 tabular-nums">{{ products.length + 115 }}</p>
+                  </div>
+                  <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/70 flex items-center justify-center text-zinc-600">
+                    <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+                  </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-zinc-200/80 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs text-zinc-500">Pedidos</p>
+                    <p class="text-2xl font-semibold text-zinc-900 mt-1 tabular-nums">{{ visibleOrders.length + 177 }}</p>
+                  </div>
+                  <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/70 flex items-center justify-center text-zinc-600">
+                    <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+                  <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                    <div>
+                      <h3 class="text-sm font-semibold text-zinc-900">Últimos pedidos</h3>
+                      <p class="text-xs text-zinc-400">Actividad reciente de pedidos.</p>
+                    </div>
+                    <button type="button" @click="navigate('/pedidos/')" class="text-xs text-zinc-500 hover:text-zinc-900">Ver todos</button>
+                  </div>
+                  <table class="w-full text-sm text-left">
+                    <thead class="text-[11px] uppercase text-zinc-400 border-b border-zinc-100">
+                      <tr>
+                        <th class="px-5 py-2.5 font-medium">Pedido</th>
+                        <th class="px-5 py-2.5 font-medium">Cliente</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100">
+                      <tr v-for="p in visibleOrders" :key="p.id">
+                        <td class="px-5 py-3 font-medium text-zinc-800 tabular-nums">#{{ p.id }}</td>
+                        <td class="px-5 py-3 text-zinc-600">{{ p.cliente }}</td>
+                        <td class="px-5 py-3 text-right font-medium text-zinc-900 tabular-nums">{{ p.total }} €</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div v-if="canSeeProductos" class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
+                  <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                    <div>
+                      <h3 class="text-sm font-semibold text-zinc-900">Productos del almacén</h3>
+                      <p class="text-xs text-zinc-400">Existencias y precios actuales.</p>
+                    </div>
+                    <button type="button" @click="navigate('/productos/')" class="text-xs text-zinc-500 hover:text-zinc-900">Ver todos</button>
+                  </div>
+                  <table class="w-full text-sm text-left">
+                    <thead class="text-[11px] uppercase text-zinc-400 border-b border-zinc-100">
+                      <tr>
+                        <th class="px-5 py-2.5 font-medium">Producto</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Precio</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Stock</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100">
+                      <tr v-for="prod in products.slice(0, 4)" :key="prod.id">
+                        <td class="px-5 py-3 text-zinc-800">{{ prod.nombre }}</td>
+                        <td class="px-5 py-3 text-right text-zinc-700 tabular-nums">{{ prod.precio }} €</td>
+                        <td class="px-5 py-3 text-right">
+                          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums">
+                            {{ prod.stock }} uds
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </template>
+
+            <!-- USUARIOS: LISTADO -->
+            <template v-else-if="currentPath === '/usuarios/'">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">Usuarios registrados</h2>
+                  <p class="text-sm text-zinc-500">Gestión de accesos, departamentos y permisos del sistema.</p>
+                </div>
+                <button type="button" @click="navigate('/usuarios/crear/')" class="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px]">add</span>
+                  Nuevo usuario
+                </button>
+              </div>
+              <div class="bg-white rounded-xl border border-zinc-200/80 overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-[11px] uppercase text-zinc-400 border-b border-zinc-200/80">
+                    <tr>
+                      <th class="px-5 py-3.5 font-medium">Usuario</th>
+                      <th class="px-5 py-3.5 font-medium">Correo</th>
+                      <th class="px-5 py-3.5 font-medium">Departamento / Rol</th>
+                      <th class="px-5 py-3.5 font-medium">Superusuario</th>
+                      <th class="px-5 py-3.5 font-medium text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-100">
+                    <tr v-for="u in users" :key="u.id" class="hover:bg-zinc-50/60">
+                      <td class="px-5 py-3.5 font-medium text-zinc-900">{{ u.username }}</td>
+                      <td class="px-5 py-3.5 text-zinc-600">{{ u.email }}</td>
+                      <td class="px-5 py-3.5">
+                        <div class="flex flex-wrap gap-1.5">
+                          <span v-for="g in u.groups" :key="g" class="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-xs">{{ g }}</span>
+                        </div>
+                      </td>
+                      <td class="px-5 py-3.5">
+                        <span v-if="u.super" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                          <span class="material-symbols-outlined text-[14px]">verified</span> Sí
+                        </span>
+                        <span v-else class="text-zinc-400">—</span>
+                      </td>
+                      <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                        <button type="button" @click="startEditUser(u)" class="p-1.5 text-zinc-400 hover:text-zinc-900 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                        <button type="button" @click="goDeleteUser(u)" class="p-1.5 text-zinc-400 hover:text-red-600 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+
+            <!-- USUARIOS: CREAR / EDITAR -->
+            <template v-else-if="currentPath === '/usuarios/crear/' || currentPath === '/usuarios/editar/'">
+              <div class="max-w-3xl space-y-4">
+                <button type="button" @click="navigate('/usuarios/')" class="text-xs text-zinc-500 hover:text-zinc-900 inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">arrow_back</span> Volver a usuarios
+                </button>
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900">{{ editingUserId ? 'Editar usuario' : 'Crear usuario' }}</h2>
+                  <p class="text-sm text-zinc-500">
+                    {{ editingUserId ? 'Actualiza los datos de acceso o los departamentos asignados.' : 'Crea una nueva cuenta de usuario y asigna sus roles por grupo.' }}
+                  </p>
+                </div>
+                <div class="bg-white rounded-xl border border-zinc-200/80 divide-y divide-zinc-100">
+                  <div class="p-6 space-y-4">
+                    <h3 class="text-sm font-semibold text-zinc-900">Datos de acceso</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Nombre de usuario *</label>
+                        <input v-model="userForm.username" type="text" placeholder="Ej: jgarcia" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Correo electrónico</label>
+                        <input v-model="userForm.email" type="email" placeholder="usuario@empresa.es" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">Contraseña {{ editingUserId ? '' : '*' }}</label>
+                      <input type="password" :placeholder="editingUserId ? 'Dejar en blanco para mantener la actual' : 'Introduce una contraseña'" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                  </div>
+                  <div class="p-6 space-y-3">
+                    <h3 class="text-sm font-semibold text-zinc-900">Grupos y departamentos</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <label v-for="g in ['Administración', 'Almacén', 'Clientes Finales', 'Comercial', 'Dirección', 'Soporte']" :key="g"
+                             class="flex items-center gap-2.5 border border-zinc-200 rounded-lg px-3.5 py-2.5 text-sm text-zinc-700 cursor-pointer hover:bg-zinc-50">
+                        <input type="checkbox" :value="g" v-model="userForm.groups" class="rounded border-zinc-300 text-zinc-900" />
+                        <span>{{ g }}</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="px-6 py-4 flex justify-end gap-2.5 bg-zinc-50/40 rounded-b-xl">
+                    <button type="button" @click="navigate('/usuarios/')" class="px-4 py-2 rounded-lg border border-zinc-200 bg-white text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="saveUser" class="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">check</span> Guardar usuario
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- USUARIOS: BORRAR (PÁGINA DEDICADA) -->
+            <template v-else-if="currentPath === '/usuarios/borrar/'">
+              <div class="max-w-lg mx-auto py-8">
+                <div class="bg-white rounded-xl border border-zinc-200/80 p-8 text-center space-y-4">
+                  <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined">warning</span>
+                  </div>
+                  <div>
+                    <h2 class="text-lg font-semibold text-zinc-900">¿Eliminar este usuario?</h2>
+                    <p class="text-sm text-zinc-500 mt-1">
+                      Vas a eliminar permanentemente al usuario <strong class="text-zinc-800">{{ targetUser?.username || 'elena.dominguez4' }}</strong>. Esta acción no se puede deshacer.
+                    </p>
+                  </div>
+                  <div class="flex justify-center gap-3 pt-2">
+                    <button type="button" @click="navigate('/usuarios/')" class="px-4 py-2 rounded-lg border border-zinc-200 text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="deleteUser" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">delete</span> Sí, eliminar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- CLIENTES: LISTADO -->
+            <template v-else-if="currentPath === '/clientes/'">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">Clientes registrados</h2>
+                  <p class="text-sm text-zinc-500">Gestión de cartera de clientes finales y de empresa.</p>
+                </div>
+                <button v-if="canCreateClients" type="button" @click="navigate('/clientes/crear/')" class="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px]">add</span>
+                  Nuevo cliente
+                </button>
+              </div>
+              <div class="bg-white rounded-xl border border-zinc-200/80 overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-[11px] uppercase text-zinc-400 border-b border-zinc-200/80">
+                    <tr>
+                      <th class="px-5 py-3.5 font-medium">Cliente / Razón social</th>
+                      <th class="px-5 py-3.5 font-medium">Correo</th>
+                      <th class="px-5 py-3.5 font-medium">DNI</th>
+                      <th class="px-5 py-3.5 font-medium">Ubicación</th>
+                      <th v-if="canCreateClients" class="px-5 py-3.5 font-medium text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-100">
+                    <tr v-for="c in visibleClients" :key="c.id" class="hover:bg-zinc-50/60">
+                      <td class="px-5 py-3.5">
+                        <p class="font-medium text-zinc-900">{{ c.nombre }} {{ c.apellidos }}</p>
+                        <p v-if="c.razon" class="text-xs text-zinc-400">{{ c.razon }}</p>
+                      </td>
+                      <td class="px-5 py-3.5 text-zinc-600">{{ c.email }}</td>
+                      <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 text-xs font-mono">{{ c.dni }}</span></td>
+                      <td class="px-5 py-3.5 text-zinc-700">{{ c.localidad }} <span class="text-zinc-400">({{ c.provincia }})</span></td>
+                      <td v-if="canCreateClients" class="px-5 py-3.5 text-right whitespace-nowrap">
+                        <button type="button" @click="startEditClient(c)" class="p-1.5 text-zinc-400 hover:text-zinc-900 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                        <button type="button" @click="goDeleteClient(c)" class="p-1.5 text-zinc-400 hover:text-red-600 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+
+            <!-- CLIENTES: CREAR / EDITAR -->
+            <template v-else-if="currentPath === '/clientes/crear/' || currentPath === '/clientes/editar/'">
+              <div class="max-w-3xl space-y-4">
+                <button type="button" @click="navigate('/clientes/')" class="text-xs text-zinc-500 hover:text-zinc-900 inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">arrow_back</span> Volver al listado
+                </button>
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900">{{ editingClientId ? 'Editar cliente' : 'Crear cliente' }}</h2>
+                  <p class="text-sm text-zinc-500">{{ editingClientId ? 'Modifica los datos de acceso y de facturación del cliente.' : 'Crea una nueva cuenta de acceso y ficha de cliente.' }}</p>
+                </div>
+                <div class="bg-white rounded-xl border border-zinc-200/80 divide-y divide-zinc-100">
+                  <div class="p-6 space-y-4">
+                    <h3 class="text-sm font-semibold text-zinc-900">Credenciales de acceso</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <input v-model="clientForm.username" type="text" placeholder="Nombre de usuario *" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input type="password" :placeholder="editingClientId ? 'Dejar en blanco para mantener la actual' : 'Mínimo 8 caracteres'" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                  </div>
+                  <div class="p-6 space-y-4">
+                    <h3 class="text-sm font-semibold text-zinc-900">Información del cliente</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <input v-model="clientForm.nombre" type="text" placeholder="Nombre" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input v-model="clientForm.apellidos" type="text" placeholder="Apellidos" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input v-model="clientForm.dni" type="text" placeholder="DNI / NIE / CIF" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input v-model="clientForm.razon" type="text" placeholder="Razón social" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                    <input v-model="clientForm.email" type="email" placeholder="Correo electrónico *" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                  <div class="p-6 space-y-4">
+                    <h3 class="text-sm font-semibold text-zinc-900">Dirección postal</h3>
+                    <input v-model="clientForm.direccion" type="text" placeholder="Calle, número, piso..." class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <input v-model="clientForm.cp" type="text" placeholder="Código postal (CP)" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input v-model="clientForm.localidad" type="text" placeholder="Localidad" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input v-model="clientForm.provincia" type="text" placeholder="Provincia" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                      <input v-model="clientForm.pais" type="text" placeholder="País" class="border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                  </div>
+                  <div class="px-6 py-4 flex justify-end gap-2.5 bg-zinc-50/40 rounded-b-xl">
+                    <button type="button" @click="navigate('/clientes/')" class="px-4 py-2 rounded-lg border border-zinc-200 bg-white text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="saveClient" class="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">check</span> Guardar cliente
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- CLIENTES: BORRAR (PÁGINA DEDICADA) -->
+            <template v-else-if="currentPath === '/clientes/borrar/'">
+              <div class="max-w-lg mx-auto py-8">
+                <div class="bg-white rounded-xl border border-zinc-200/80 p-8 text-center space-y-4">
+                  <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined">warning</span>
+                  </div>
+                  <div>
+                    <h2 class="text-lg font-semibold text-zinc-900">¿Eliminar este cliente?</h2>
+                    <p class="text-sm text-zinc-500 mt-1">
+                      Vas a eliminar permanentemente al cliente <strong class="text-zinc-800">{{ targetClient?.nombre }} {{ targetClient?.apellidos }}</strong>. Esta acción no se puede deshacer.
+                    </p>
+                  </div>
+                  <div class="flex justify-center gap-3 pt-2">
+                    <button type="button" @click="navigate('/clientes/')" class="px-4 py-2 rounded-lg border border-zinc-200 text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="deleteClient" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">delete</span> Sí, eliminar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- ALMACÉN: LISTADO -->
+            <template v-else-if="currentPath === '/productos/'">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">Almacén y Stock</h2>
+                  <p class="text-sm text-zinc-500">Catálogo de productos, precios unitarios y existencias en almacén.</p>
+                </div>
+                <button v-if="canManageProducts" type="button" @click="navigate('/productos/crear/')"
+                        class="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px]">add</span>
+                  Nuevo producto
+                </button>
+              </div>
+              <div class="bg-white rounded-xl border border-zinc-200/80 overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-[11px] uppercase text-zinc-400 border-b border-zinc-200/80">
+                    <tr>
+                      <th class="px-5 py-3.5 font-medium">Producto</th>
+                      <th class="px-5 py-3.5 font-medium">SKU</th>
+                      <th class="px-5 py-3.5 font-medium">Categoría</th>
+                      <th class="px-5 py-3.5 font-medium text-right">Precio</th>
+                      <th class="px-5 py-3.5 font-medium text-right">Stock</th>
+                      <th v-if="canManageProducts" class="px-5 py-3.5 font-medium text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-100">
+                    <tr v-for="prod in products" :key="prod.id" class="hover:bg-zinc-50/60">
+                      <td class="px-5 py-3.5 font-medium text-zinc-900">{{ prod.nombre }}</td>
+                      <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 text-xs font-mono">{{ prod.sku }}</span></td>
+                      <td class="px-5 py-3.5 text-zinc-500">{{ prod.categoria }}</td>
+                      <td class="px-5 py-3.5 text-right tabular-nums text-zinc-900">{{ prod.precio }} €</td>
+                      <td class="px-5 py-3.5 text-right">
+                        <span :class="prod.stock > 20 ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70' : 'bg-amber-50 text-amber-800 border-amber-200/70'"
+                              class="px-2 py-0.5 rounded-full text-xs font-medium border tabular-nums">
+                          {{ prod.stock }} uds
+                        </span>
+                      </td>
+                      <td v-if="canManageProducts" class="px-5 py-3.5 text-right whitespace-nowrap">
+                        <button type="button" @click="startEditProduct(prod)" class="p-1.5 text-zinc-400 hover:text-zinc-900 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                        <button type="button" @click="goDeleteProduct(prod)" class="p-1.5 text-zinc-400 hover:text-red-600 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+
+            <!-- ALMACÉN: CREAR / EDITAR -->
+            <template v-else-if="currentPath === '/productos/crear/' || currentPath === '/productos/editar/'">
+              <div class="max-w-3xl space-y-4">
+                <button type="button" @click="navigate('/productos/')" class="text-xs text-zinc-500 hover:text-zinc-900 inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">arrow_back</span> Volver al almacén
+                </button>
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900">{{ editingProductId ? 'Editar producto' : 'Nuevo producto' }}</h2>
+                  <p class="text-sm text-zinc-500">{{ editingProductId ? 'Actualiza precio, SKU o existencias del artículo.' : 'Registra un artículo nuevo en el inventario.' }}</p>
+                </div>
+                <div class="bg-white rounded-xl border border-zinc-200/80 p-6 space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">Nombre del producto *</label>
+                      <input v-model="productForm.nombre" type="text" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">SKU *</label>
+                      <input v-model="productForm.sku" type="text" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm font-mono" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">Categoría</label>
+                      <input v-model="productForm.categoria" type="text" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">Precio (€) *</label>
+                      <input v-model="productForm.precio" type="text" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">Stock (unidades) *</label>
+                      <input v-model.number="productForm.stock" type="number" min="0" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm" />
+                    </div>
+                  </div>
+                  <div class="pt-4 border-t border-zinc-100 flex justify-end gap-2.5">
+                    <button type="button" @click="navigate('/productos/')" class="px-4 py-2 rounded-lg border border-zinc-200 text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="saveProduct" class="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">check</span> Guardar producto
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- ALMACÉN: BORRAR (PÁGINA DEDICADA) -->
+            <template v-else-if="currentPath === '/productos/borrar/'">
+              <div class="max-w-lg mx-auto py-8">
+                <div class="bg-white rounded-xl border border-zinc-200/80 p-8 text-center space-y-4">
+                  <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined">warning</span>
+                  </div>
+                  <div>
+                    <h2 class="text-lg font-semibold text-zinc-900">¿Eliminar este producto?</h2>
+                    <p class="text-sm text-zinc-500 mt-1">
+                      Vas a eliminar permanentemente <strong class="text-zinc-800">{{ targetProduct?.nombre }}</strong> ({{ targetProduct?.sku }}). Esta acción no se puede deshacer.
+                    </p>
+                  </div>
+                  <div class="flex justify-center gap-3 pt-2">
+                    <button type="button" @click="navigate('/productos/')" class="px-4 py-2 rounded-lg border border-zinc-200 text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="deleteProduct" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">delete</span> Sí, eliminar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- PEDIDOS: LISTADO -->
+            <template v-else-if="currentPath === '/pedidos/'">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">Pedidos registrados</h2>
+                  <p class="text-sm text-zinc-500">Control, estados y seguimiento de pedidos de clientes.</p>
+                </div>
+                <button v-if="canCreateOrders" type="button" @click="navigate('/pedidos/crear/')"
+                        class="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px]">add</span>
+                  Nuevo pedido
+                </button>
+              </div>
+              <div class="bg-white rounded-xl border border-zinc-200/80 overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-[11px] uppercase text-zinc-400 border-b border-zinc-200/80">
+                    <tr>
+                      <th class="px-5 py-3.5 font-medium">Pedido</th>
+                      <th class="px-5 py-3.5 font-medium">Cliente</th>
+                      <th class="px-5 py-3.5 font-medium">Estado</th>
+                      <th class="px-5 py-3.5 font-medium text-right">Total</th>
+                      <th v-if="canChangeOrderStatus" class="px-5 py-3.5 font-medium text-right">Cambiar estado</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-100">
+                    <tr v-for="p in visibleOrders" :key="p.id">
+                      <td class="px-5 py-3.5 font-medium tabular-nums">#{{ p.id }}</td>
+                      <td class="px-5 py-3.5 text-zinc-700">{{ p.cliente }}</td>
+                      <td class="px-5 py-3.5">
+                        <span :class="statusBadgeClass(p.estado)" class="px-2.5 py-0.5 rounded-full text-xs font-medium border">
+                          {{ statusLabel(p.estado) }}
+                        </span>
+                      </td>
+                      <td class="px-5 py-3.5 text-right font-semibold tabular-nums">{{ p.total }} €</td>
+                      <td v-if="canChangeOrderStatus" class="px-5 py-3.5 text-right">
+                        <span v-if="p.estado === 3 || p.estado === 4" class="text-xs text-zinc-400">Sin cambios</span>
+                        <select v-else :value="p.estado" @change="changeOrderStatus(p, Number($event.target.value), $event)"
+                                class="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700">
+                          <option :value="1">Pendiente</option>
+                          <option :value="2">Procesando</option>
+                          <option :value="3">Completado</option>
+                          <option :value="4">Cancelado</option>
+                        </select>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+
+            <!-- PEDIDOS: CREAR -->
+            <template v-else-if="currentPath === '/pedidos/crear/'">
+              <div class="max-w-3xl space-y-4">
+                <button type="button" @click="navigate('/pedidos/')" class="text-xs text-zinc-500 hover:text-zinc-900 inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">arrow_back</span> Volver al listado
+                </button>
+                <div>
+                  <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">Crear pedido</h2>
+                  <p class="text-sm text-zinc-500">Registra un nuevo pedido, asigna cliente y descuenta stock del almacén.</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-zinc-200/80 divide-y divide-zinc-100">
+                  <div class="p-6 space-y-4">
+                    <div>
+                      <h3 class="text-sm font-semibold text-zinc-900">Datos del pedido</h3>
+                      <p class="text-xs text-zinc-400">Cliente, estado inicial y token de idempotencia.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Cliente *</label>
+                        <select v-model="orderForm.clientId" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm bg-white text-zinc-800">
+                          <option v-for="c in clients" :key="c.id" :value="c.id">
+                            {{ c.nombre }} {{ c.apellidos }}{{ c.razon ? ' · ' + c.razon : '' }}
+                          </option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Estado inicial</label>
+                        <select v-model.number="orderForm.estado" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm bg-white text-zinc-800">
+                          <option :value="1">Pendiente</option>
+                          <option :value="2">Procesando</option>
+                          <option :value="3">Completado</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-zinc-700 mb-1">Token de envío</label>
+                      <input :value="orderForm.token" type="text" readonly class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm font-mono bg-zinc-50 text-zinc-500" />
+                    </div>
+                  </div>
+
+                  <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-semibold text-zinc-900">Productos</h3>
+                        <p class="text-xs text-zinc-400">Añade líneas y ajusta cantidades o precios unitarios.</p>
+                      </div>
+                      <button type="button" @click="addOrderLine"
+                              class="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-50 inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">add</span> Añadir línea
+                      </button>
+                    </div>
+
+                    <div v-for="(line, idx) in orderForm.lines" :key="idx"
+                         class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end border border-zinc-100 rounded-lg p-3 bg-zinc-50/40">
+                      <div class="sm:col-span-6">
+                        <label class="block text-[11px] font-medium text-zinc-500 mb-1">Producto</label>
+                        <select v-model.number="line.productId" @change="syncLinePrice(line)"
+                                class="w-full border border-zinc-200 rounded-lg px-2.5 py-2 text-sm bg-white">
+                          <option v-for="prod in products" :key="prod.id" :value="prod.id">
+                            {{ prod.nombre }} ({{ prod.stock }} uds)
+                          </option>
+                        </select>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-medium text-zinc-500 mb-1">Cant.</label>
+                        <input v-model.number="line.qty" type="number" min="1"
+                               class="w-full border border-zinc-200 rounded-lg px-2.5 py-2 text-sm bg-white tabular-nums" />
+                      </div>
+                      <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-medium text-zinc-500 mb-1">Precio (€)</label>
+                        <input v-model="line.precio" type="text"
+                               class="w-full border border-zinc-200 rounded-lg px-2.5 py-2 text-sm bg-white tabular-nums" />
+                      </div>
+                      <div class="sm:col-span-1 flex justify-end">
+                        <button type="button" @click="removeOrderLine(idx)" :disabled="orderForm.lines.length === 1"
+                                class="p-2 text-zinc-400 hover:text-red-600 disabled:opacity-30 rounded-lg">
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 text-sm">
+                      <span class="text-zinc-500">Total estimado</span>
+                      <span class="text-lg font-semibold text-zinc-900 tabular-nums">{{ orderDraftTotal }} €</span>
+                    </div>
+                  </div>
+
+                  <div class="px-6 py-4 flex justify-end gap-2.5 bg-zinc-50/40 rounded-b-xl">
+                    <button type="button" @click="navigate('/pedidos/')" class="px-4 py-2 rounded-lg border border-zinc-200 bg-white text-sm text-zinc-700">Cancelar</button>
+                    <button type="button" @click="saveOrderDraft" class="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[18px]">check</span> Guardar pedido
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, reactive, computed } = Vue;
+
+    createApp({
+      setup() {
+        const loggedIn = ref(true);
+        const loginUser = ref('');
+        const loginPass = ref('');
+        const roles = ['Superusuario', 'Dirección', 'Administración', 'Comercial', 'Almacén', 'Soporte', 'Clientes Finales'];
+        const role = ref('Superusuario');
+        const mobileOpen = ref(false);
+        const currentPath = ref('/dashboard/');
+        const flash = ref('');
+
+        const editingUserId = ref(null);
+        const editingClientId = ref(null);
+        const editingProductId = ref(null);
+        const targetUser = ref(null);
+        const targetClient = ref(null);
+        const targetProduct = ref(null);
+
+        const users = reactive([
+          { id: 1, username: 'admin', email: 'hedwig.cotu@gmail.com', groups: ['Administración', 'Clientes Finales'], super: true },
+          { id: 2, username: 'elena.dominguez4', email: 'elena.dominguez4@example.com', groups: ['Clientes Finales'], super: false },
+          { id: 3, username: 'almacen.sur', email: 'almacen@empresa.es', groups: ['Almacén'], super: false },
+        ]);
+
+        const clients = reactive([
+          { id: 1, username: 'urko', nombre: 'Urko', apellidos: 'Belarri', razon: 'Cliente Urko', email: 'mushu.cotu@gmail.com', dni: '1234567L', localidad: 'León', provincia: 'León', direccion: 'C/Calle, 55', cp: '24010', pais: 'España', ownerRole: 'Clientes Finales' },
+          { id: 2, username: 'elena4', nombre: 'Elena', apellidos: 'Domínguez Navarro', razon: '', email: 'elena.dominguez4@example.com', dni: '14938268K', localidad: 'Granada', provincia: 'Granada', direccion: '', cp: '', pais: 'España', ownerRole: 'Comercial' },
+          { id: 3, username: 'pedro5', nombre: 'Pedro', apellidos: 'Gil Serrano', razon: 'Comercial Gil S.A.', email: 'pedro.gil5@example.com', dni: '16172835V', localidad: 'Madrid', provincia: 'Madrid', direccion: '', cp: '', pais: 'España', ownerRole: 'Comercial' },
+        ]);
+
+        const products = reactive([
+          { id: 1, nombre: 'Kit Antivirus Corporativo Licencias v120', sku: 'AV-120', categoria: 'Seguridad', precio: '194.29', stock: 56 },
+          { id: 2, nombre: 'Armario Rack 19 Pulgadas 32U v119', sku: 'RK-32U', categoria: 'Infraestructura', precio: '659.40', stock: 87 },
+          { id: 3, nombre: 'Patch Panel 8 Puertos Cat6 v118', sku: 'PP-C6-8', categoria: 'Cableado', precio: '61.45', stock: 91 },
+          { id: 4, nombre: 'Bobina Cable de Red Cat6 UTP 100m v117', sku: 'CB-C6-100', categoria: 'Cableado', precio: '72.89', stock: 115 },
+          { id: 5, nombre: 'Docking Station USB-C Dual 4K v116', sku: 'DK-4K-116', categoria: 'Puesto de trabajo', precio: '183.28', stock: 14 },
+        ]);
+
+        const orders = reactive([
+          { id: 180, cliente: 'Javier Pérez Rodríguez', total: '199.26', estado: 1, ownerRole: 'Clientes Finales', items: [{ productId: 1, qty: 1 }] },
+          { id: 179, cliente: 'Laura Torres Díaz', total: '15135.75', estado: 2, ownerRole: 'Comercial', items: [{ productId: 2, qty: 2 }] },
+          { id: 178, cliente: 'Fernando Blanco Alonso', total: '71.32', estado: 3, ownerRole: 'Comercial', items: [{ productId: 3, qty: 1 }] },
+        ]);
+
+        const makeToken = () =>
+          (crypto.randomUUID ? crypto.randomUUID() : 'tok-' + Date.now() + '-' + Math.random().toString(16).slice(2, 8));
+
+        const userForm = reactive({ username: '', email: '', groups: [] });
+        const clientForm = reactive({ username: '', nombre: '', apellidos: '', razon: '', email: '', dni: '', localidad: '', provincia: '', direccion: '', cp: '', pais: 'España' });
+        const productForm = reactive({ nombre: '', sku: '', categoria: 'General', precio: '0.00', stock: 0 });
+        const orderForm = reactive({
+          clientId: clients[0]?.id || 1,
+          estado: 1,
+          token: makeToken(),
+          lines: [{ productId: products[0]?.id || 1, qty: 1, precio: products[0]?.precio || '0.00' }],
+        });
+
+        const hasGroup = (groups) => role.value === 'Superusuario' || groups.includes(role.value);
+        const isInternal = computed(() => role.value !== 'Clientes Finales');
+        const canSeeClientes = computed(() => hasGroup(['Administración', 'Comercial', 'Soporte', 'Clientes Finales']));
+        const canSeeProductos = computed(() => hasGroup(['Almacén', 'Comercial', 'Administración']));
+        const canManageProducts = computed(() => hasGroup(['Almacén']));
+        const canCreateClients = computed(() => hasGroup(['Administración', 'Comercial']));
+        const canCreateOrders = computed(() => hasGroup(['Comercial', 'Dirección']));
+        const canChangeOrderStatus = computed(() => hasGroup(['Administración', 'Dirección']));
+
+        const menus = computed(() => [
+          {
+            key: 'usuarios', label: 'Usuarios', icon: 'manage_accounts', prefixes: ['/usuarios/'],
+            visible: hasGroup(['Dirección']),
+            items: [
+              { label: 'Listado', path: '/usuarios/', isList: true },
+              { label: 'Nuevo usuario', path: '/usuarios/crear/', isList: false },
+            ],
+          },
+          {
+            key: 'clientes', label: 'Clientes', icon: 'group', prefixes: ['/clientes/'],
+            visible: canSeeClientes.value,
+            items: [
+              { label: 'Listado', path: '/clientes/', isList: true },
+              ...(canCreateClients.value ? [{ label: 'Nuevo cliente', path: '/clientes/crear/', isList: false }] : []),
+            ],
+          },
+          {
+            key: 'pedidos', label: 'Pedidos', icon: 'receipt_long', prefixes: ['/pedidos/'],
+            visible: hasGroup(['Comercial', 'Almacén', 'Soporte', 'Administración', 'Clientes Finales']),
+            items: [
+              { label: 'Listado', path: '/pedidos/', isList: true },
+              ...(canCreateOrders.value ? [{ label: 'Nuevo pedido', path: '/pedidos/crear/', isList: false }] : []),
+            ],
+          },
+          {
+            key: 'productos', label: 'Almacén y Stock', icon: 'inventory_2', prefixes: ['/productos/'],
+            visible: canSeeProductos.value,
+            items: [
+              { label: 'Listado', path: '/productos/', isList: true },
+              ...(canManageProducts.value ? [{ label: 'Nuevo producto', path: '/productos/crear/', isList: false }] : []),
+            ],
+          },
+        ]);
+
+        const visibleMenus = computed(() => menus.value.filter(m => m.visible));
+        const openMenus = reactive({ usuarios: false, clientes: false, pedidos: false, productos: false });
+
+        const visibleOrders = computed(() => isInternal.value ? orders : orders.filter(o => o.ownerRole === 'Clientes Finales'));
+        const visibleClients = computed(() => isInternal.value ? clients : clients.filter(c => c.ownerRole === 'Clientes Finales'));
+
+        const roleInitials = computed(() => role.value === 'Superusuario' ? 'AD' : role.value.slice(0, 2).toUpperCase());
+        const currentUserLabel = computed(() => role.value === 'Superusuario' ? 'admin' : role.value.toLowerCase().replace(/\s+/g, '.'));
+
+        const headerTitle = computed(() => {
+          const map = {
+            '/dashboard/': 'Dashboard',
+            '/usuarios/': 'Usuarios / Listado',
+            '/usuarios/crear/': 'Usuarios / Crear',
+            '/usuarios/editar/': 'Usuarios / Editar',
+            '/usuarios/borrar/': 'Usuarios / Eliminar',
+            '/clientes/': 'Clientes / Listado',
+            '/clientes/crear/': 'Clientes / Crear',
+            '/clientes/editar/': 'Clientes / Editar',
+            '/clientes/borrar/': 'Clientes / Eliminar',
+            '/productos/': 'Almacén / Listado',
+            '/productos/crear/': 'Almacén / Crear',
+            '/productos/editar/': 'Almacén / Editar',
+            '/productos/borrar/': 'Almacén / Eliminar',
+            '/pedidos/': 'Pedidos / Listado',
+            '/pedidos/crear/': 'Pedidos / Crear',
+          };
+          return map[currentPath.value] || 'Panel';
+        });
+
+        const navigate = (path) => {
+          if (path === '/usuarios/crear/') editingUserId.value = null;
+          if (path === '/clientes/crear/') editingClientId.value = null;
+          if (path === '/productos/crear/') {
+            editingProductId.value = null;
+            Object.assign(productForm, { nombre: '', sku: '', categoria: 'General', precio: '0.00', stock: 0 });
+          }
+          if (path === '/pedidos/crear/') orderForm.token = makeToken();
+          currentPath.value = path;
+          mobileOpen.value = false;
+          const mod = menus.value.find(m => m.prefixes.some(p => path.startsWith(p)));
+          if (mod) openMenus[mod.key] = true;
+        };
+
+        const toggle = (key) => { openMenus[key] = !openMenus[key]; };
+        const isModuleActive = (mod) => mod.prefixes.some(p => currentPath.value.startsWith(p));
+        const isSubItemActive = (item, mod) =>
+          currentPath.value === item.path ||
+          (item.isList && isModuleActive(mod) && (currentPath.value.includes('/editar/') || currentPath.value.includes('/borrar/')));
+
+        const onRoleChange = () => {
+          if (currentPath.value !== '/dashboard/' && !visibleMenus.value.some(m => isModuleActive(m))) {
+            currentPath.value = '/dashboard/';
+          }
+        };
+
+        const loginDemo = () => { loggedIn.value = true; currentPath.value = '/dashboard/'; };
+
+        const startEditUser = (u) => { editingUserId.value = u.id; Object.assign(userForm, { username: u.username, email: u.email, groups: [...u.groups] }); currentPath.value = '/usuarios/editar/'; };
+        const saveUser = () => {
+          if (!userForm.username.trim()) return;
+          if (editingUserId.value) {
+            const t = users.find(u => u.id === editingUserId.value);
+            if (t) Object.assign(t, { username: userForm.username, email: userForm.email, groups: [...userForm.groups] });
+            flash.value = `Usuario ${userForm.username} actualizado.`;
+          } else {
+            users.unshift({ id: Date.now(), username: userForm.username, email: userForm.email || 'nuevo@empresa.es', groups: [...userForm.groups], super: false });
+            flash.value = `Usuario ${userForm.username} creado.`;
+          }
+          navigate('/usuarios/');
+        };
+        const goDeleteUser = (u) => { targetUser.value = u; currentPath.value = '/usuarios/borrar/'; };
+        const deleteUser = () => {
+          const idx = users.findIndex(u => u.id === targetUser.value?.id);
+          if (idx !== -1) users.splice(idx, 1);
+          flash.value = `Usuario ${targetUser.value?.username} eliminado.`;
+          targetUser.value = null;
+          navigate('/usuarios/');
+        };
+
+        const startEditClient = (c) => { editingClientId.value = c.id; Object.assign(clientForm, { ...c }); currentPath.value = '/clientes/editar/'; };
+        const saveClient = () => {
+          if (!clientForm.nombre.trim()) return;
+          if (editingClientId.value) {
+            const t = clients.find(c => c.id === editingClientId.value);
+            if (t) Object.assign(t, { ...clientForm });
+            flash.value = `Cliente ${clientForm.nombre} actualizado.`;
+          } else {
+            clients.unshift({ id: Date.now(), ...clientForm, ownerRole: 'Clientes Finales' });
+            flash.value = `Cliente ${clientForm.nombre} creado.`;
+          }
+          navigate('/clientes/');
+        };
+        const goDeleteClient = (c) => { targetClient.value = c; currentPath.value = '/clientes/borrar/'; };
+        const deleteClient = () => {
+          const idx = clients.findIndex(c => c.id === targetClient.value?.id);
+          if (idx !== -1) clients.splice(idx, 1);
+          flash.value = `Cliente ${targetClient.value?.nombre} eliminado.`;
+          targetClient.value = null;
+          navigate('/clientes/');
+        };
+
+        const startEditProduct = (prod) => { editingProductId.value = prod.id; Object.assign(productForm, { ...prod }); currentPath.value = '/productos/editar/'; };
+        const saveProduct = () => {
+          if (!productForm.nombre.trim() || !productForm.sku.trim()) return;
+          if (editingProductId.value) {
+            const t = products.find(p => p.id === editingProductId.value);
+            if (t) Object.assign(t, { ...productForm, stock: Number(productForm.stock) || 0 });
+            flash.value = `Producto ${productForm.sku} actualizado.`;
+          } else {
+            products.unshift({ id: Date.now(), ...productForm, stock: Number(productForm.stock) || 0 });
+            flash.value = `Producto ${productForm.sku} añadido al almacén.`;
+          }
+          navigate('/productos/');
+        };
+        const goDeleteProduct = (prod) => { targetProduct.value = prod; currentPath.value = '/productos/borrar/'; };
+        const deleteProduct = () => {
+          const idx = products.findIndex(p => p.id === targetProduct.value?.id);
+          if (idx !== -1) products.splice(idx, 1);
+          flash.value = `Producto ${targetProduct.value?.sku} eliminado.`;
+          targetProduct.value = null;
+          navigate('/productos/');
+        };
+
+        const syncLinePrice = (line) => {
+          const prod = products.find(p => p.id === line.productId);
+          if (prod) line.precio = prod.precio;
+        };
+        const addOrderLine = () => {
+          const prod = products[0];
+          orderForm.lines.push({ productId: prod?.id || 1, qty: 1, precio: prod?.precio || '0.00' });
+        };
+        const removeOrderLine = (idx) => {
+          if (orderForm.lines.length > 1) orderForm.lines.splice(idx, 1);
+        };
+        const orderDraftTotal = computed(() =>
+          orderForm.lines.reduce((acc, l) => acc + (Number(l.qty) || 0) * (parseFloat(String(l.precio).replace(',', '.')) || 0), 0).toFixed(2)
+        );
+        const saveOrderDraft = () => {
+          const validLines = orderForm.lines.filter(l => l.productId && (Number(l.qty) || 0) > 0);
+          if (!validLines.length) return;
+          for (const l of validLines) {
+            const prod = products.find(p => p.id === l.productId);
+            if (!prod || prod.stock < l.qty) {
+              flash.value = `Stock insuficiente para ${prod?.nombre || 'producto'}.`;
+              return;
+            }
+          }
+          validLines.forEach(l => {
+            const prod = products.find(p => p.id === l.productId);
+            if (prod) prod.stock -= Number(l.qty);
+          });
+          const cli = clients.find(c => c.id === orderForm.clientId);
+          orders.unshift({
+            id: Math.floor(200 + Math.random() * 700),
+            cliente: cli ? `${cli.nombre} ${cli.apellidos}` : 'Cliente Demo',
+            total: orderDraftTotal.value,
+            estado: orderForm.estado,
+            ownerRole: isInternal.value ? 'Comercial' : 'Clientes Finales',
+            items: validLines.map(l => ({ productId: l.productId, qty: Number(l.qty) })),
+          });
+          flash.value = 'Pedido creado y stock descontado.';
+          orderForm.token = makeToken();
+          orderForm.lines = [{ productId: products[0]?.id || 1, qty: 1, precio: products[0]?.precio || '0.00' }];
+          navigate('/pedidos/');
+        };
+
+        const statusLabel = (s) => ({ 1: 'Pendiente', 2: 'Procesando', 3: 'Completado', 4: 'Cancelado' }[s] || 'Desconocido');
+        const statusBadgeClass = (s) => ({
+          1: 'bg-amber-50 text-amber-800 border-amber-200/80',
+          2: 'bg-sky-50 text-sky-700 border-sky-200/80',
+          3: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+          4: 'bg-red-50 text-red-700 border-red-200/80',
+        }[s] || 'bg-zinc-100 text-zinc-700 border-zinc-200');
+
+        const changeOrderStatus = (order, nextStatus, event) => {
+          const prev = order.estado;
+          if (nextStatus === 4 && !confirm(`¿Cancelar el pedido #${order.id} y reponer el stock?`)) {
+            event.target.value = prev;
+            return;
+          }
+          if (nextStatus === 4) {
+            order.items.forEach(it => {
+              const prod = products.find(pr => pr.id === it.productId);
+              if (prod) prod.stock += it.qty;
+            });
+            flash.value = `Pedido #${order.id} cancelado y stock repuesto.`;
+          } else {
+            flash.value = `Estado del pedido #${order.id} actualizado a ${statusLabel(nextStatus)}.`;
+          }
+          order.estado = nextStatus;
+        };
+
+        return {
+          loggedIn, loginUser, loginPass, roles, role, mobileOpen, currentPath, flash,
+          editingUserId, editingClientId, editingProductId, targetUser, targetClient, targetProduct,
+          users, clients, products, visibleOrders, visibleClients,
+          userForm, clientForm, productForm, orderForm, visibleMenus, openMenus,
+          canSeeClientes, canSeeProductos, canManageProducts, canCreateClients, canCreateOrders, canChangeOrderStatus,
+          roleInitials, currentUserLabel, headerTitle, orderDraftTotal,
+          navigate, toggle, isModuleActive, isSubItemActive, onRoleChange, loginDemo,
+          startEditUser, saveUser, goDeleteUser, deleteUser,
+          startEditClient, saveClient, goDeleteClient, deleteClient,
+          startEditProduct, saveProduct, goDeleteProduct, deleteProduct,
+          syncLinePrice, addOrderLine, removeOrderLine, saveOrderDraft,
+          statusLabel, statusBadgeClass, changeOrderStatus,
+        };
+      },
+    }).mount('#app');
+  </script>
+</body>
+</html>
