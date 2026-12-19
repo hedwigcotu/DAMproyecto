@@ -24,7 +24,7 @@ from gestion.views import (
     usuarios_list, usuarios_add, usuarios_edit, usuarios_del,
     clientes_add, clientes_edit, clientes_list, clientes_del,
     productos_add, productos_edit, productos_list, productos_del,
-    pedidos_add, pedidos_edit, pedidos_list, pedidos_del,
+    pedidos_add, pedidos_list, pedidos_cambiar_estado,
     incidencias_add, incidencias_edit, incidencias_list, incidencias_del, incidencias_reabrir
 )
 
@@ -55,8 +55,7 @@ urlpatterns = [
     # Rutas para la gestión de pedidos
     path('pedidos/', pedidos_list, name='pedidos_list'),
     path('pedidos/crear/', pedidos_add, name='pedidos_add'),
-    path('pedidos/editar/<int:pedido_id>/', pedidos_edit, name='pedidos_edit'),
-    path('pedidos/borrar/<int:pedido_id>/', pedidos_del, name='pedidos_del'),
+    path('pedidos/estado/<int:pedido_id>/', pedidos_cambiar_estado, name='pedidos_cambiar_estado'),
     
     # Rutas para la gestión de incidencias
     path('incidencias/', incidencias_list, name='incidencias_list'),

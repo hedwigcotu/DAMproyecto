@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.db.models import F
 from django.db.models.deletion import ProtectedError, RestrictedError
+from django.views.decorators.http import require_POST
 from functools import wraps
 import os
 import uuid
@@ -54,6 +55,9 @@ MAPA_ESTADOS = {
     'Completado': 3,
     'Cancelado': 4, 
 }
+
+ESTADO_COMPLETADO = 3
+ESTADO_CANCELADO = 4
 
 def _validar_datos_cliente(username, email, dni, cliente_actual=None):
     """Comprueba duplicados de username, email y dni excluyendo el registro actual si se edita."""
@@ -447,8 +451,8 @@ def clientes_edit(request, user_id):
 @login_required(login_url='/')
 @requiere_grupos('Administración', 'Dirección')
 @transaction.atomic
-def clientes_del(request, cliente_id):
-    cliente = get_object_or_404(Cliente, pk=cliente_id)
+def clientes_del(request, user_id):
+    cliente = get_object_or_404(Cliente, pk=user_id)
     if request.method == 'POST':
         try:
             cliente.delete()
@@ -709,90 +713,54 @@ def pedidos_add(request):
         'token': str(uuid.uuid4()),
         'clientes': clientes,
         'productos': productos,
+
     })
-
-
-@login_required(login_url='/')
-@requiere_grupos('Comercial', 'Dirección')
-@transaction.atomic
-def pedidos_edit(request, pedido_id):
-    pedido = get_object_or_404(Pedido, pk=pedido_id)
-    clientes = Cliente.objects.all()
-    productos = Producto.objects.all()
-
-    if request.method == 'POST':
-        try:
-            id_cliente = request.POST.get('cliente')
-            estado = request.POST.get('estado')
-            cliente = get_object_or_404(Cliente, pk=id_cliente)
-
-            pedido.cliente = cliente
-            pedido.estado = estado
-            pedido.save()
-
-            pedido.detalles.all().delete()
-
-            productos_ids = request.POST.getlist('productos[]')
-            cantidades = request.POST.getlist('cantidades[]')
-            precios_unidad = request.POST.getlist('precios[]')
-
-            total_pedido = Decimal('0.00')
-
-            for prod_id, cantidad, precio_modificado in zip(productos_ids, cantidades, precios_unidad):
-                cant = int(cantidad or 0)
-                if prod_id and cant > 0:
-                    producto = Producto.objects.get(pk=prod_id)
-                    precio_unit = Decimal(str(precio_modificado)) if precio_modificado else Decimal(str(producto.precio))
-                    
-                    subtotal = precio_unit * cant
-                    total_pedido += subtotal
-
-                    PedidoProducto.objects.create(
-                        pedido=pedido,
-                        producto=producto,
-                        cantidad=cant,
-                        precio=precio_unit
-                    )
-
-            pedido.total = total_pedido
-            pedido.save()
-
-            messages.success(request, 'Pedido modificado correctamente.')
-            return redirect('pedidos_list')
-
-        except Exception as e:
-            transaction.set_rollback(True)
-            messages.error(request, f"Error al actualizar el pedido: {e}")
-            return render(request, 'gestion/admin/pedidos/add.html', {
-                'accion': 'Editar',
-                'pedido': pedido,
-                'clientes': clientes,
-                'productos': productos
-            })
-
-    return render(request, 'gestion/admin/pedidos/add.html', {
-        'accion': 'Editar',
-        'pedido': pedido,
-        'clientes': clientes,
-        'productos': productos
-    })
-
-
 @login_required(login_url='/')
 @requiere_grupos('Administración', 'Dirección')
-@transaction.atomic
-def pedidos_del(request, pedido_id):
-    pedido = get_object_or_404(Pedido, pk=pedido_id)
-    if request.method == 'POST':
-        try:
-            pedido.delete()
-            messages.success(request, 'Pedido eliminado correctamente.')
-            return redirect('pedidos_list')
-        except Exception as e:
-            messages.error(request, f"Hubo un error al eliminar el pedido: {e}")
-            return redirect('pedidos_list')
-        
-    return render(request, 'gestion/admin/pedidos/del.html', {'pedido': pedido})
+@require_POST
+def pedidos_cambiar_estado(request, pedido_id):
+    nuevo_estado_raw = (request.POST.get("estado") or "").strip().lower()
+    nuevo_estado = MAPA_ESTADOS.get(nuevo_estado_raw)
+
+    if nuevo_estado not in (1, 2, 3, 4):
+        messages.error(request, "Estado no válido.")
+        return redirect("pedidos_list")
+
+    with transaction.atomic():
+        pedido = get_object_or_404(
+            Pedido.objects.select_for_update(),
+            pk=pedido_id,
+        )
+
+        if pedido.estado == ESTADO_CANCELADO:
+            messages.warning(request, f"El pedido #{pedido.id} ya está cancelado y no se puede modificar.")
+            return redirect("pedidos_list")
+
+        if pedido.estado == ESTADO_COMPLETADO:
+            messages.error(request, f"No se puede modificar el pedido #{pedido.id} porque ya está completado.")
+            return redirect("pedidos_list")
+
+        if pedido.estado == nuevo_estado:
+            messages.info(request, f"El pedido #{pedido.id} ya tenía ese estado.")
+            return redirect("pedidos_list")
+        # Repongo Stock
+        if nuevo_estado == ESTADO_CANCELADO:
+            lineas = PedidoProducto.objects.filter(pedido=pedido).select_related("producto")
+            for linea in lineas:
+                if linea.producto_id and linea.cantidad:
+                    Producto.objects.filter(pk=linea.producto_id).update(
+                        stock=F("stock") + linea.cantidad
+                    )
+            mensaje = f"Pedido #{pedido.id} cancelado y stock repuesto."
+        else:
+            mensaje = f"Estado del pedido #{pedido.id} actualizado correctamente."
+
+        pedido.estado = nuevo_estado
+        pedido.save(update_fields=["estado"])
+
+    messages.success(request, mensaje)
+    return redirect("pedidos_list")
+
 
 
 @login_required(login_url='/')
