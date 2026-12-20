@@ -153,8 +153,8 @@
 
     <script id="user-perms" type="application/json">
     [
-        {% for p in permisos %}
-            "{{ p|escapejs }}"{% if not forloop.last %},{% endif %}
+        {% for g in request.user.groups.all %}
+            "{{ g.name|escapejs }}"{% if not forloop.last %},{% endif %}
         {% endfor %}
     ]
     </script>
@@ -166,7 +166,7 @@
                 setup() {
                     const mobileOpen = ref(false);
                     const path = window.location.pathname;
-                    const isSuper = {{ super_usuario|yesno:"true,false" }} || {{ request.user.is_superuser|yesno:"true,false" }};
+                    const isSuper = {{ super_usuario|default:False|yesno:"true,false" }} || {{ request.user.is_superuser|yesno:"true,false" }};
 
                     let perms = [];
                     try {
@@ -211,9 +211,7 @@
                             visible: hasGroup(['Comercial', 'Almacén', 'Soporte', 'Administración', 'Clientes Finales']),
                             items: [
                                 { label: 'Listado', href: '{% url "pedidos_list" %}', isList: true },
-                                ...(hasGroup(['Comercial', 'Almacén', 'Soporte', 'Administración'])
-                                    ? [{ label: 'Nuevo pedido', href: '{% url "pedidos_add" %}', isList: false }]
-                                    : []),
+                                { label: 'Nuevo pedido', href: '{% url "pedidos_add" %}', isList: false }
                             ],
                         },
                         {
