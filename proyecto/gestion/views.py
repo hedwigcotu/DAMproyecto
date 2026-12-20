@@ -49,11 +49,12 @@ MAPA_ESTADOS = {
     '1': 1,
     '2': 2,
     '3': 3,
-    'Pendiente': 1,
-    'Procesando': 2,
-    'Entregado': 3,
-    'Completado': 3,
-    'Cancelado': 4, 
+    '4': 4,
+    'pendiente': 1,
+    'procesando': 2,
+    'entregado': 3,
+    'completado': 3,
+    'cancelado': 4,
 }
 
 ESTADO_COMPLETADO = 3
@@ -716,7 +717,7 @@ def pedidos_add(request):
 
     })
 @login_required(login_url='/')
-@requiere_grupos('Administración', 'Dirección')
+@requiere_grupos('Administración', 'Dirección', 'Comercial')
 @require_POST
 def pedidos_cambiar_estado(request, pedido_id):
     nuevo_estado_raw = (request.POST.get("estado") or "").strip().lower()
