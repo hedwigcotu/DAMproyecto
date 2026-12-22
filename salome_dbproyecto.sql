@@ -1,7 +1,7 @@
 -- --------------------------------------------------------
--- Host:                         127.0.0.1
--- Versión del servidor:         26.10.0 - MySQL Community Server - GPL
--- SO del servidor:              Win64
+-- Host:                         mysql-salome.alwaysdata.net
+-- Versión del servidor:         11.8.10-MariaDB - MariaDB Server
+-- SO del servidor:              Linux
 -- HeidiSQL Versión:             12.1.0.6537
 -- --------------------------------------------------------
 
@@ -16,13 +16,13 @@
 
 
 -- Volcando estructura de base de datos para salome_dbproyecto
-CREATE DATABASE IF NOT EXISTS `salome_dbproyecto` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+CREATE DATABASE IF NOT EXISTS `salome_dbproyecto` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci */;
 USE `salome_dbproyecto`;
 
 -- Volcando estructura para tabla salome_dbproyecto.auth_group
 DROP TABLE IF EXISTS `auth_group`;
 CREATE TABLE IF NOT EXISTS `auth_group` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(150) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
@@ -41,9 +41,9 @@ INSERT INTO `auth_group` (`id`, `name`) VALUES
 -- Volcando estructura para tabla salome_dbproyecto.auth_group_permissions
 DROP TABLE IF EXISTS `auth_group_permissions`;
 CREATE TABLE IF NOT EXISTS `auth_group_permissions` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `group_id` int NOT NULL,
-  `permission_id` int NOT NULL,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `group_id` int(11) NOT NULL,
+  `permission_id` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `auth_group_permissions_group_id_permission_id_0cd325b0_uniq` (`group_id`,`permission_id`),
   KEY `auth_group_permissio_permission_id_84c5c92e_fk_auth_perm` (`permission_id`),
@@ -106,9 +106,9 @@ INSERT INTO `auth_group_permissions` (`id`, `group_id`, `permission_id`) VALUES
 -- Volcando estructura para tabla salome_dbproyecto.auth_permission
 DROP TABLE IF EXISTS `auth_permission`;
 CREATE TABLE IF NOT EXISTS `auth_permission` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
-  `content_type_id` int NOT NULL,
+  `content_type_id` int(11) NOT NULL,
   `codename` varchar(100) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `auth_permission_content_type_id_codename_01ab375a_uniq` (`content_type_id`,`codename`),
@@ -162,25 +162,25 @@ INSERT INTO `auth_permission` (`id`, `name`, `content_type_id`, `codename`) VALU
 -- Volcando estructura para tabla salome_dbproyecto.auth_user
 DROP TABLE IF EXISTS `auth_user`;
 CREATE TABLE IF NOT EXISTS `auth_user` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `password` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `password` varchar(150) NOT NULL,
   `last_login` datetime(6) DEFAULT NULL,
   `is_superuser` tinyint(1) NOT NULL,
   `username` varchar(150) NOT NULL,
   `first_name` varchar(150) NOT NULL,
   `last_name` varchar(150) NOT NULL,
-  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `email` varchar(100) NOT NULL,
   `is_staff` tinyint(1) NOT NULL,
   `is_active` tinyint(1) NOT NULL,
   `date_joined` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`)
-) ENGINE=InnoDB AUTO_INCREMENT=633 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=638 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.auth_user: ~135 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.auth_user: ~140 rows (aproximadamente)
 DELETE FROM `auth_user`;
 INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `username`, `first_name`, `last_name`, `email`, `is_staff`, `is_active`, `date_joined`) VALUES
-	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-12-17 17:35:02.767744', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357'),
+	(1, 'pbkdf2_sha256$1500000$1XiE6p4seq72TNWV6CjIVg$uEcFCLuS012lhLEgxGdC2HCeylixQHg2Ry23nQygRlY=', '2026-12-21 10:20:45.940935', 1, 'admin', '', '', 'hedwig.cotu@gmail.com', 1, 1, '2026-10-27 15:49:59.006357'),
 	(4, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2025-01-29 14:00:00.000000', 0, 'elena.dominguez4', 'Elena', 'Domínguez Navarro', 'elena.dominguez4@example.com', 0, 1, '2025-01-19 14:00:00.000000'),
 	(5, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2025-01-30 15:00:00.000000', 0, 'pedro.gil5', 'Pedro', 'Gil Serrano', 'pedro.gil5@example.com', 0, 1, '2025-01-20 15:00:00.000000'),
 	(6, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2025-01-31 16:00:00.000000', 0, 'elena.ramos6', 'Elena', 'Ramos Jiménez', 'elena.ramos6@example.com', 0, 1, '2025-01-21 16:00:00.000000'),
@@ -314,22 +314,27 @@ INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `userna
 	(629, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2024-03-05 14:30:00.000000', 0, 'juan.sanchez629', 'Juan', 'Sánchez Ramírez', 'juan.sanchez@softworld.es', 1, 1, '2024-03-05 09:00:00.000000'),
 	(630, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2024-04-06 14:30:00.000000', 0, 'patricia.ruiz630', 'Patricia', 'Ruiz Martín', 'patricia.ruiz@softworld.es', 1, 1, '2024-04-06 09:00:00.000000'),
 	(631, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2024-05-07 14:30:00.000000', 0, 'juan.perez631', 'Juan', 'Pérez García', 'juan.perez@softworld.es', 1, 1, '2024-05-07 09:00:00.000000'),
-	(632, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2024-06-08 14:30:00.000000', 0, 'elena.hernandez632', 'Elena', 'Hernández Jiménez', 'elena.hernandez@softworld.es', 1, 1, '2024-06-08 09:00:00.000000');
+	(632, 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', '2024-06-08 14:30:00.000000', 0, 'elena.hernandez632', 'Elena', 'Hernández Jiménez', 'elena.hernandez@softworld.es', 1, 1, '2024-06-08 09:00:00.000000'),
+	(633, 'pbkdf2_sha256$1500000$0vxDRGinUxt2Gjj73UbFvQ$7pN26uX+EGcS3I+jCMcfxQKu76yCStVnVQRPgHVU9g8=', NULL, 0, 'Cristina', '', '', 'cpadilla.ocho@gmail.com', 0, 1, '2026-12-19 21:13:04.662775'),
+	(634, 'pbkdf2_sha256$1500000$P0yJd7cP0QExcdwwNPHHnD$ERppI0Fn4sazKzoMIPX6P3eAJdPXmnGUBU8xwM9meVw=', NULL, 0, 'Cliente1', 'Cristina', 'López', 'cristina_887@gmail.com', 0, 1, '2026-12-19 21:15:44.946953'),
+	(635, 'pbkdf2_sha256$1500000$edE0FFba5vG0qF0Wv41WRA$X4S0pHymKg5jac5XziXSV+wu5vOglpsguph9GXOHESQ=', '2026-12-20 09:46:11.235268', 0, 'balu_comercial', '', '', 'balu@proton.me', 0, 1, '2026-12-20 09:17:56.278297'),
+	(636, 'pbkdf2_sha256$1500000$jAzDpbE6h5kFF6VU90sZzH$VbVPWsejhOOhMFDcuj2B1oQO/3TJLyiD1edmD15xJ+I=', NULL, 0, 'Urko.balu', 'Urko', 'Belarri', 'urko@proton.me', 0, 1, '2026-12-20 09:51:20.714122'),
+	(637, 'pbkdf2_sha256$1500000$TCKNp7wO7493WfcMnheAMp$MacXpHs4nw/Bk9FXQRlw8fA14dDQI52u1/zLRW9IWvU=', NULL, 0, 'Oca', 'Oca', 'Tech', 'ocatech@gmail.com', 0, 1, '2026-12-21 14:06:44.681239');
 
 -- Volcando estructura para tabla salome_dbproyecto.auth_user_groups
 DROP TABLE IF EXISTS `auth_user_groups`;
 CREATE TABLE IF NOT EXISTS `auth_user_groups` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `user_id` int NOT NULL,
-  `group_id` int NOT NULL,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `group_id` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `auth_user_groups_user_id_group_id_94350c0c_uniq` (`user_id`,`group_id`),
   KEY `auth_user_groups_group_id_97559544_fk_auth_group_id` (`group_id`),
   CONSTRAINT `auth_user_groups_group_id_97559544_fk_auth_group_id` FOREIGN KEY (`group_id`) REFERENCES `auth_group` (`id`),
   CONSTRAINT `auth_user_groups_user_id_6a12ed8b_fk_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=633 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=638 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.auth_user_groups: ~136 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.auth_user_groups: ~141 rows (aproximadamente)
 DELETE FROM `auth_user_groups`;
 INSERT INTO `auth_user_groups` (`id`, `user_id`, `group_id`) VALUES
 	(1, 1, 1),
@@ -467,14 +472,19 @@ INSERT INTO `auth_user_groups` (`id`, `user_id`, `group_id`) VALUES
 	(629, 629, 6),
 	(630, 630, 6),
 	(631, 631, 6),
-	(632, 632, 6);
+	(632, 632, 6),
+	(633, 633, 1),
+	(634, 634, 5),
+	(635, 635, 3),
+	(636, 636, 5),
+	(637, 637, 5);
 
 -- Volcando estructura para tabla salome_dbproyecto.auth_user_user_permissions
 DROP TABLE IF EXISTS `auth_user_user_permissions`;
 CREATE TABLE IF NOT EXISTS `auth_user_user_permissions` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `user_id` int NOT NULL,
-  `permission_id` int NOT NULL,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `permission_id` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `auth_user_user_permissions_user_id_permission_id_14a6b632_uniq` (`user_id`,`permission_id`),
   KEY `auth_user_user_permi_permission_id_1fbb5f2c_fk_auth_perm` (`permission_id`),
@@ -488,11 +498,11 @@ DELETE FROM `auth_user_user_permissions`;
 -- Volcando estructura para tabla salome_dbproyecto.clientes
 DROP TABLE IF EXISTS `clientes`;
 CREATE TABLE IF NOT EXISTS `clientes` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `user_id` int DEFAULT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL,
   `dni` varchar(100) DEFAULT NULL,
   `email` varchar(100) NOT NULL,
-  `password` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `password` varchar(150) NOT NULL,
   `nombre` varchar(50) DEFAULT NULL,
   `apellidos` varchar(100) DEFAULT NULL,
   `razon_social` varchar(100) DEFAULT NULL,
@@ -505,9 +515,9 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   UNIQUE KEY `id` (`id`),
   KEY `FK_clientes_user` (`user_id`),
   CONSTRAINT `FK_clientes_user` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.clientes: ~61 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.clientes: ~64 rows (aproximadamente)
 DELETE FROM `clientes`;
 INSERT INTO `clientes` (`id`, `user_id`, `dni`, `email`, `password`, `nombre`, `apellidos`, `razon_social`, `direccion`, `cp`, `localidad`, `provincia`, `pais`) VALUES
 	(1, 103, '1234567L', 'mushu.cotu@gmail.com', '', 'Urko', 'Belarri', 'Cliente Urko', 'C/Calle, 55 ', '24010', 'León', 'León', 'España'),
@@ -570,25 +580,28 @@ INSERT INTO `clientes` (`id`, `user_id`, `dni`, `email`, `password`, `nombre`, `
 	(60, 60, '84074020G', 'pilar.ramos60@example.com', 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', 'Pilar', 'Ramos Romero', 'Tecnología Ramos S.A.', 'Ronda Alcalá, 119', '36289', 'Vigo', 'Pontevedra', 'España'),
 	(61, 61, '11234567X', 'david.garcia1@example.com', 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', 'David', 'García Vázquez', NULL, 'Avenida Alcalá, 95', '35041', 'Las Palmas', 'Las Palmas', 'España'),
 	(62, 62, '12469134Y', 'laura.torres2@example.com', 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', 'Laura', 'Torres Vázquez', NULL, 'Camino Real, 5', '18021', 'Granada', 'Granada', 'España'),
-	(63, 63, '13703701W', 'carlos.rodriguez3@example.com', 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', 'Carlos', 'Rodríguez Sánchez', NULL, 'Camino Gran Vía, 72', '07074', 'Palma', 'Baleares', 'España');
+	(63, 63, '13703701W', 'carlos.rodriguez3@example.com', 'pbkdf2_sha256$320000$demoSalt123$e8B/x4k9J3zK9L0mN1oP2qR3sT4uV5wX6yZ7a8b9c0d=', 'Carlos', 'Rodríguez Sánchez', NULL, 'Camino Gran Vía, 72', '07074', 'Palma', 'Baleares', 'España'),
+	(64, 634, '40897654L', 'cristina_887@gmail.com', '', 'Cristina', 'López', '', 'Calle Villahermosa', '28013', 'Madrid', 'MADRID', 'España'),
+	(65, 636, '1234568L', 'urko@proton.me', '', 'Urko', 'Belarri', '', 'C/Calle,5', '24010', 'León', 'León', 'España'),
+	(66, 637, '25698545G', 'ocatech@gmail.com', '', 'Oca', 'Tech', '', 'calle oca, 29', '28012', 'Madrid', 'MADRID', 'España');
 
 -- Volcando estructura para tabla salome_dbproyecto.django_admin_log
 DROP TABLE IF EXISTS `django_admin_log`;
 CREATE TABLE IF NOT EXISTS `django_admin_log` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `action_time` datetime(6) NOT NULL,
-  `object_id` longtext,
+  `object_id` longtext DEFAULT NULL,
   `object_repr` varchar(200) NOT NULL,
-  `action_flag` smallint unsigned NOT NULL,
+  `action_flag` smallint(5) unsigned NOT NULL,
   `change_message` longtext NOT NULL,
-  `content_type_id` int DEFAULT NULL,
-  `user_id` int NOT NULL,
+  `content_type_id` int(11) DEFAULT NULL,
+  `user_id` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `django_admin_log_content_type_id_c4bce8eb_fk_django_co` (`content_type_id`),
   KEY `django_admin_log_user_id_c564eba6_fk_auth_user_id` (`user_id`),
   CONSTRAINT `django_admin_log_content_type_id_c4bce8eb_fk_django_co` FOREIGN KEY (`content_type_id`) REFERENCES `django_content_type` (`id`),
   CONSTRAINT `django_admin_log_user_id_c564eba6_fk_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `auth_user` (`id`),
-  CONSTRAINT `django_admin_log_chk_1` CHECK ((`action_flag` >= 0))
+  CONSTRAINT `django_admin_log_chk_1` CHECK (`action_flag` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Volcando datos para la tabla salome_dbproyecto.django_admin_log: ~0 rows (aproximadamente)
@@ -597,7 +610,7 @@ DELETE FROM `django_admin_log`;
 -- Volcando estructura para tabla salome_dbproyecto.django_content_type
 DROP TABLE IF EXISTS `django_content_type`;
 CREATE TABLE IF NOT EXISTS `django_content_type` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `app_label` varchar(100) NOT NULL,
   `model` varchar(100) NOT NULL,
   PRIMARY KEY (`id`),
@@ -621,7 +634,7 @@ INSERT INTO `django_content_type` (`id`, `app_label`, `model`) VALUES
 -- Volcando estructura para tabla salome_dbproyecto.django_migrations
 DROP TABLE IF EXISTS `django_migrations`;
 CREATE TABLE IF NOT EXISTS `django_migrations` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `app` varchar(255) NOT NULL,
   `name` varchar(255) NOT NULL,
   `applied` datetime(6) NOT NULL,
@@ -660,15 +673,21 @@ CREATE TABLE IF NOT EXISTS `django_session` (
   KEY `django_session_expire_date_a5c62663` (`expire_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.django_session: ~11 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.django_session: ~17 rows (aproximadamente)
 DELETE FROM `django_session`;
 INSERT INTO `django_session` (`session_key`, `session_data`, `expire_date`) VALUES
+	('01clrrb1mg8fe2g5l4qpwdfhqqip83s0', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xfaVZ:7qqSv5Q9mEGdaZ09uOqMQx85nghF-YwBS4osVCuk_WA', '2027-01-04 10:20:45.942119'),
+	('04ppmkufu5279hfwwulsz05w05h1nf7s', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xf1i3:hwF2pYVxWnbKhGsTGsOdVG2YEzzR-sQcMGFoi00dOaY', '2027-01-02 21:11:19.954295'),
 	('asvyo2ur8so5rxnyvlp257i8jf1ipj3a', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xeFNe:1j3ef-3hLRiXvELpun0dCEACtt-TR7E36UpqxIi5vos', '2026-12-31 17:35:02.834580'),
+	('g6zlijhwup82b28617qze34t0awnh1t5', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xetqP:IS8E7kpyn35N1vPGAXaJtu6OcCv4QdTXOqojRxi9iu4', '2027-01-02 12:47:25.933057'),
 	('gv3ilct7svt542uii0wid8i88go6bsf8', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0TP:XvTb96NnSfJd7NsYS86HDBJgzxjmsYEGyDvyduC858I', '2026-11-11 10:01:35.548579'),
+	('io5g6rnjvdy6hynw7as7xfkzb76b54fe', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xetDr:C11BV5mO6HTKOpChwFn2wkm2FOk558p02FLXktT0AL0', '2027-01-02 12:07:35.863031'),
 	('itsf60tmnw7yqkfebsedsamltqm992ie', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM0ao:l-y0Ehuit4FLKfIUhoqPzh7rop7yB0-YehpmDXpQTqA', '2026-11-11 10:09:14.584025'),
+	('lh5ep9onpbt707f9u0jikkngn1mkgtz7', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xfaUC:m_gvVIsJOX55Nf_S5IDeT1QEmaVY-Z2qLVU_jCkvhVc', '2027-01-04 10:19:20.888991'),
 	('lk2pixruoycwkfgxh8wj5ij59s9vp94o', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JF:BH5pz8-V2Qs3rbYH2vU6p2jZC0_kVwszc-XGtKlCgs0', '2026-11-11 11:59:13.829892'),
 	('m6ag2bzj8ko42ppzttubf58bx41wpq2v', '.eJxVjDsOwjAQRO_iGll24lVsSnrOYO16d3EAJVI-VcTdSaQUUEwz781sJuO61LzOMuWezdV415rLb0tYXjIciJ84PEZbxmGZerKHYk862_vI8r6d7t9Bxbnu6wKOBYImAVDuSmSG5LENhKp7KGlE7zBSI1Qaxq5pVUOi5AEFi_l8AW0sOkQ:1xMl2X:_OeIOnkqw2ieXhWql5yu51vSTyfgGY05d4E479Lk7CU', '2026-11-13 11:44:57.618635'),
 	('msuyg5dk264vhvgxwlz7n3zk5gnm91n1', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xM2JE:WS2ZWevISvmIxX0pIOIecMwFpFMbMdR7eUdGBx5Ezdg', '2026-11-11 11:59:12.000766'),
+	('mz77dywlvb5am9ig2sf8zesyd6eflc17', '.eJxVjMEOgjAQRP-lZ9NUlm6pR-9-A9ntLhY1kFA4Gf_dknDQyyQzb2bepqdtzf1WdOlHMReD4M3pN2VKT512JA-a7rNN87QuI9u9Yg9a7G0WfV2P7t9BppLrGlC1a32ALoEbWqhmOLOjqk6lEeoYozJBi14wMjdIGiBET6QY0Xy-Mao4fA:1xfD3U:aTdnrsLfsPRfNf1w6nyPYMItDaDtWW2jaNKB41Mj1CE', '2027-01-03 09:18:12.870448'),
 	('s9op4hrnxpsjkv2oksjs096mv88y6brh', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xa8hb:FNhf_YctH5d5Ne2P40nmBsqvh5sl22x1BGDmZ3OIdjU', '2026-12-20 09:38:39.856581'),
 	('tpk7290arsp01zjjj6r1gm3hycjsggte', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xaZGj:vXw2xdHA3wFsa-V3VbURR31xKWWDsP4ewt-A2qQBrLs', '2026-12-21 14:00:41.984793'),
 	('twz0zhfgvqg09mrth9ici0ykd3gegpq7', '.eJxVjMsOwiAQRf-FtSHDKxSX7v0GwgyDVA0kpV0Z_12bdKHbe865LxHTtta4DV7inMVZKHH63TDRg9sO8j21W5fU27rMKHdFHnTIa8_8vBzu30FNo35rq0ohZULQHti7qWBg45wDzMwwccDCVLQ3DsEkmyxpE4gZgU0AAPH-AOwJOC4:1xa8hd:8UTN_XZO8zJCPk5E7WL3A-g1L8M7PoCmqExaYUwCva0', '2026-12-20 09:38:41.343552'),
@@ -678,15 +697,15 @@ INSERT INTO `django_session` (`session_key`, `session_data`, `expire_date`) VALU
 -- Volcando estructura para tabla salome_dbproyecto.incidencias
 DROP TABLE IF EXISTS `incidencias`;
 CREATE TABLE IF NOT EXISTS `incidencias` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `id_incidencia_padre` int DEFAULT NULL COMMENT 'Si es una reapertura, se crea una incidencia nueva pero tendra una incidencia padre que será original',
-  `id_cliente` int NOT NULL,
-  `id_tecnico` int NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_incidencia_padre` int(11) DEFAULT NULL COMMENT 'Si es una reapertura, se crea una incidencia nueva pero tendra una incidencia padre que será original',
+  `id_cliente` int(11) NOT NULL,
+  `id_tecnico` int(11) NOT NULL,
   `fecha_apertura` datetime DEFAULT NULL,
   `fecha_cierre` datetime DEFAULT NULL,
-  `descripcion` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
-  `solucion` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
-  `estado` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 Pendiente, 2 Procesando, 3 Cerrado',
+  `descripcion` mediumtext DEFAULT NULL,
+  `solucion` mediumtext DEFAULT NULL,
+  `estado` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 Pendiente, 2 Procesando, 3 Cerrado',
   PRIMARY KEY (`id`),
   KEY `id` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -700,20 +719,20 @@ INSERT INTO `incidencias` (`id`, `id_incidencia_padre`, `id_cliente`, `id_tecnic
 -- Volcando estructura para tabla salome_dbproyecto.pedidos
 DROP TABLE IF EXISTS `pedidos`;
 CREATE TABLE IF NOT EXISTS `pedidos` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `id_cliente` int NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_cliente` int(11) NOT NULL,
   `token` varchar(50) NOT NULL,
   `fecha` datetime DEFAULT NULL,
   `descripcion` varchar(250) DEFAULT NULL,
-  `estado` tinyint DEFAULT '1' COMMENT '1 Pendiente, 2 Procesando, 3 Entregado, 4 Cancelado',
+  `estado` tinyint(4) DEFAULT 1 COMMENT '1 Pendiente, 2 Procesando, 3 Entregado, 4 Cancelado',
   `total` decimal(10,2) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `id` (`id`),
   KEY `FKClientes` (`id_cliente`),
-  CONSTRAINT `FKClientes` FOREIGN KEY (`id_cliente`) REFERENCES `clientes` (`id`) ON DELETE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=181 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  CONSTRAINT `FKClientes` FOREIGN KEY (`id_cliente`) REFERENCES `clientes` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=189 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.pedidos: ~180 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.pedidos: ~188 rows (aproximadamente)
 DELETE FROM `pedidos`;
 INSERT INTO `pedidos` (`id`, `id_cliente`, `token`, `fecha`, `descripcion`, `estado`, `total`) VALUES
 	(1, 33, '51b36e10-1a6d-4b05-b448-b93df81d36e1', '2025-01-17 18:21:00', 'Pedido de equipamiento informático para oficina central (Ref #0001)', 2, 241.47),
@@ -895,25 +914,33 @@ INSERT INTO `pedidos` (`id`, `id_cliente`, `token`, `fecha`, `descripcion`, `est
 	(177, 38, 'c4c5103a-d4d0-4a04-a602-d7f8dcfeba34', '2025-02-08 13:01:00', 'Adquisición de licencias de software y renovación CRM (Ref #0177)', 2, 541.79),
 	(178, 17, '69af1362-3883-4236-971c-1fd22b5e0cd5', '2025-02-10 08:08:00', 'Suministro de equipos informáticos para delegación regional (Ref #0178)', 2, 71.32),
 	(179, 34, '17b54ce4-460c-4737-ae6a-62d11d7b53cf', '2025-02-12 09:47:00', 'Suministro urgente de material de red y almacenamiento (Ref #0179)', 2, 15135.75),
-	(180, 31, '94004158-29cc-40ff-b7d4-c039a3bad858', '2025-02-14 15:49:00', 'Compra de componentes para proyecto de virtualización (Ref #0180)', 2, 199.26);
+	(180, 31, '94004158-29cc-40ff-b7d4-c039a3bad858', '2025-02-14 15:49:00', 'Compra de componentes para proyecto de virtualización (Ref #0180)', 2, 199.26),
+	(181, 64, 'd39fbb0a-ef8e-46e2-9b0c-9673174f489e', '2026-12-20 10:09:40', NULL, 2, 821.40),
+	(182, 1, 'bec89041-401d-49db-bc52-7d297b5f57de', '2026-12-20 10:12:42', NULL, 1, 2021.88),
+	(183, 1, '15214ca6-016a-4ec9-96fe-58079b382f8d', '2026-12-20 12:06:44', NULL, 1, 1642.80),
+	(184, 1, '890a90c3-5c9d-46ca-97c4-0e0d8f9007f5', '2026-12-20 12:09:43', NULL, 1, 4656.24),
+	(185, 1, '7d0118d5-8017-442b-bf83-51f21855ed85', '2026-12-20 12:11:39', NULL, 3, 5191.03),
+	(186, 1, 'a41888b1-9209-4f2e-b1a6-f4ca828e0d93', '2026-12-20 13:09:41', NULL, 4, 1358.38),
+	(187, 1, 'f3850f7f-0856-4ca2-b00f-4b097d41e7c3', '2026-12-20 13:15:46', NULL, 4, 10150.15),
+	(188, 4, '59d29384-5b3f-453e-b2b7-1ea686b6769c', NULL, NULL, 2, 3116.10);
 
 -- Volcando estructura para tabla salome_dbproyecto.pedidos_productos
 DROP TABLE IF EXISTS `pedidos_productos`;
 CREATE TABLE IF NOT EXISTS `pedidos_productos` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `id_pedido` int NOT NULL,
-  `id_producto` int NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_pedido` int(11) NOT NULL,
+  `id_producto` int(11) NOT NULL,
   `precio` float NOT NULL,
-  `cantidad` int NOT NULL,
+  `cantidad` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `id_producto` (`id_producto`),
   KEY `id_pedido` (`id_pedido`),
   KEY `id` (`id`),
   CONSTRAINT `FKPedidos` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id`),
   CONSTRAINT `FKProductos` FOREIGN KEY (`id_producto`) REFERENCES `productos` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=241 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=259 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.pedidos_productos: ~240 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.pedidos_productos: ~258 rows (aproximadamente)
 DELETE FROM `pedidos_productos`;
 INSERT INTO `pedidos_productos` (`id`, `id_pedido`, `id_producto`, `precio`, `cantidad`) VALUES
 	(1, 1, 94, 80.49, 3),
@@ -1155,33 +1182,51 @@ INSERT INTO `pedidos_productos` (`id`, `id_pedido`, `id_producto`, `precio`, `ca
 	(237, 179, 100, 382.91, 4),
 	(238, 179, 67, 397.69, 4),
 	(239, 179, 3, 2402.67, 5),
-	(240, 180, 29, 99.63, 2);
+	(240, 180, 29, 99.63, 2),
+	(241, 181, 1, 821.4, 1),
+	(242, 182, 1, 821.4, 2),
+	(243, 182, 7, 189.54, 2),
+	(244, 183, 1, 821.4, 2),
+	(245, 184, 1, 821.4, 3),
+	(246, 184, 7, 189.54, 3),
+	(247, 184, 6, 180.38, 9),
+	(248, 185, 7, 189.54, 27),
+	(249, 185, 9, 73.45, 1),
+	(250, 186, 2, 235.39, 5),
+	(251, 186, 8, 181.43, 1),
+	(252, 187, 2, 235.39, 3),
+	(253, 187, 10, 715.41, 6),
+	(254, 187, 5, 321.97, 16),
+	(255, 188, 2, 235.39, 2),
+	(256, 188, 3, 2402.67, 1),
+	(257, 188, 9, 73.45, 1),
+	(258, 188, 4, 169.2, 1);
 
 -- Volcando estructura para tabla salome_dbproyecto.productos
 DROP TABLE IF EXISTS `productos`;
 CREATE TABLE IF NOT EXISTS `productos` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) DEFAULT NULL,
-  `descripcion` mediumtext,
+  `descripcion` mediumtext DEFAULT NULL,
   `img` varchar(50) DEFAULT NULL,
   `precio` float DEFAULT NULL,
-  `stock` int DEFAULT '0',
+  `stock` int(11) DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `id` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=121 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=122 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Volcando datos para la tabla salome_dbproyecto.productos: ~120 rows (aproximadamente)
+-- Volcando datos para la tabla salome_dbproyecto.productos: ~121 rows (aproximadamente)
 DELETE FROM `productos`;
 INSERT INTO `productos` (`id`, `nombre`, `descripcion`, `img`, `precio`, `stock`) VALUES
-	(1, 'Licencia SoftWorld ERP Modulo 1', 'Licencia de software empresarial para gestión de módulos de negocio y procesos internos. Modelo especificación v1.', 'productos/sw_erp_001.jpg', 821.4, 8),
-	(2, 'Licencia SoftWorld CRM User 2', 'Licencia nominativa de CRM para gestión comercial y seguimiento de clientes. Modelo especificación v2.', 'productos/sw_crm_002.jpg', 235.39, 36),
-	(3, 'Servidor Rack 2U Enterprise 3', 'Servidor de alto rendimiento con procesamiento multinúcleo y memoria ECC. Modelo especificación v3.', 'productos/hw_server_003.jpg', 2402.67, 99),
-	(4, 'Switch Administrable 8 Puertos Gigabit 4', 'Switch de red gestionable L2/L3 para infraestructura corporativa. Modelo especificación v4.', 'productos/net_switch_004.jpg', 169.2, 99),
+	(1, 'Licencia SoftWorld ERP Modulo 1', 'Licencia de software empresarial para gestión de módulos de negocio y procesos internos. Modelo especificación v1.', 'productos/sw_erp_001.jpg', 821.4, 0),
+	(2, 'Licencia SoftWorld CRM User 2', 'Licencia nominativa de CRM para gestión comercial y seguimiento de clientes. Modelo especificación v2.', 'productos/sw_crm_002.jpg', 235.39, 34),
+	(3, 'Servidor Rack 2U Enterprise 3', 'Servidor de alto rendimiento con procesamiento multinúcleo y memoria ECC. Modelo especificación v3.', 'productos/hw_server_003.jpg', 2402.67, 98),
+	(4, 'Switch Administrable 8 Puertos Gigabit 4', 'Switch de red gestionable L2/L3 para infraestructura corporativa. Modelo especificación v4.', 'productos/net_switch_004.jpg', 169.2, 98),
 	(5, 'Router Wi-Fi 6 Enterprise Series 5', 'Router inalámbrico corporativo de alta densidad con cifrado WPA3. Modelo especificación v5.', 'productos/net_router_005.jpg', 321.97, 16),
-	(6, 'Punto de Acceso Wi-Fi 6 AP 6', 'Punto de acceso para instalación en techo/pared con alimentación PoE. Modelo especificación v6.', 'productos/net_ap_006.jpg', 180.38, 9),
-	(7, 'Monitor IPS 24 Pulgadas 4K 7', 'Monitor profesional con alta fidelidad de color y ajuste ergonómico. Modelo especificación v7.', 'productos/mon_ips_007.jpg', 189.54, 32),
+	(6, 'Punto de Acceso Wi-Fi 6 AP 6', 'Punto de acceso para instalación en techo/pared con alimentación PoE. Modelo especificación v6.', 'productos/net_ap_006.jpg', 180.38, 0),
+	(7, 'Monitor IPS 24 Pulgadas 4K 7', 'Monitor profesional con alta fidelidad de color y ajuste ergonómico. Modelo especificación v7.', 'productos/mon_ips_007.jpg', 189.54, 0),
 	(8, 'Disco SSD NVMe 8TB Enterprise 8', 'Unidad de almacenamiento sólido de ultra alta velocidad para servidores y workstations. Modelo especificación v8.', 'productos/stg_ssd_008.jpg', 181.43, 82),
-	(9, 'Disco Duro Externo 4TB Rugged 9', 'Almacenamiento externo de gran capacidad con protección contra caídas y agua. Modelo especificación v9.', 'productos/stg_ext_009.jpg', 73.45, 30),
+	(9, 'Disco Duro Externo 4TB Rugged 9', 'Almacenamiento externo de gran capacidad con protección contra caídas y agua. Modelo especificación v9.', 'productos/stg_ext_009.jpg', 73.45, 28),
 	(10, 'SAI / UPS 1000VA Online Double Conversion 10', 'Sistema de alimentación ininterrumpida para protección de equipos críticos. Modelo especificación v10.', 'productos/pwr_sai_010.jpg', 715.41, 94),
 	(11, 'Impresora Láser Multifunción Mono Pro 11', 'Equipo multifunción para oficina de alto volumen con impresión a doble cara. Modelo especificación v11.', 'productos/prn_laser_011.jpg', 454.32, 33),
 	(12, 'Teclado Mecánico Ergonómico USB-C 12', 'Teclado profesional silencioso con retroiluminación y distribución en español. Modelo especificación v12.', 'productos/per_kb_012.jpg', 83.18, 40),
@@ -1292,7 +1337,8 @@ INSERT INTO `productos` (`id`, `nombre`, `descripcion`, `img`, `precio`, `stock`
 	(117, 'Bobina Cable de Red Cat6 UTP 100m v117', 'Cable de red de cobre para instalaciones de datos de alta velocidad. Modelo especificación v117.', 'productos/cab_cat6_117.jpg', 72.89, 115),
 	(118, 'Patch Panel 8 Puertos Cat6 v118', 'Panel de parcheo para rack de 19 pulgadas. Modelo especificación v118.', 'productos/rack_pp_118.jpg', 61.45, 91),
 	(119, 'Armario Rack 19 Pulgadas 32U v119', 'Armario mural/suelo metálico con puerta de cristal y cerradura de seguridad. Modelo especificación v119.', 'productos/rack_box_119.jpg', 659.4, 87),
-	(120, 'Kit Antivirus Corporativo Licencias v120', 'Paquete de seguridad Endpoint Security para puestos de trabajo. Modelo especificación v120.', 'productos/sw_sec_120.jpg', 194.29, 56);
+	(120, 'Kit Antivirus Corporativo Licencias v120', 'Paquete de seguridad Endpoint Security para puestos de trabajo. Modelo especificación v120.', 'productos/sw_sec_120.jpg', 194.29, 56),
+	(121, 'Monitor LG HD 24"', 'Para gaming y uso diario, LG 24G411A-B', 'productos/sw_sec_120.jpg', 100, 10);
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
